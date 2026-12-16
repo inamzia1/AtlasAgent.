@@ -35,6 +35,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Apply Kotlin compile fix
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("atlas-source/app/src/main/java/com/atlas/agent/MainActivity.kt")
+          s = p.read_text()
+          old = '''result.onSuccess {
+                              runCatching { if(request.mode==WorkMode.FAILURE) lessonStore.save(Lesson(request.input.take(120),request.input,"failure")) }.onSuccess { add("assistant",it,false);'''
+          new = '''result.onSuccess { message ->
+                              runCatching { if(request.mode==WorkMode.FAILURE) lessonStore.save(Lesson(request.input.take(120),request.input,"failure")) }.onSuccess { add("assistant",message,false);'''
+          # Match the callback and its nested success handler without relying on indentation.
+          import re
+          pattern = r'(result\.onSuccess) \{(\s+runCatching \{ if\(request\.mode==WorkMode\.FAILURE\) lessonStore\.save\(Lesson\(request\.input\.take\(120\),request\.input,"failure"\)\) \}\.onSuccess \{ add\("assistant",)it(,false\);)'
+          s, n = re.subn(pattern, r'\1 { message ->\2message\3', s)
+          assert n == 1, f"Expected one compile fix, found {n}"
+          p.write_text(s)
+          PY
       - name: Build Android APK
         working-directory: atlas-source
         run: gradle --no-daemon :app:assembleDebug
