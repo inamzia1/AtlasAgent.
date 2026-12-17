@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - 'Atlas-Reborn-1.0-source.zip.b64'
-      - '.github/workflows/atlas-reborn.yml'
 permissions:
   contents: read
 jobs:
@@ -22,7 +21,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Test retrieval and local algorithm engine
         working-directory: atlas-reborn
         run: |
