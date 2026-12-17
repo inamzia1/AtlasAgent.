@@ -64,6 +64,26 @@ class PhaseThreeTest {
             assertEquals("After class",received)
         } finally { target.cancel();c.unregisterReceiver(receiver) }
     }
+    @Suppress("DEPRECATION")
+    @Test fun filtersAndBindsExactNotification() {
+        val pkg = "com.google.android.apps.messaging"
+        val permitted = setOf(pkg)
+        fun fixture(text:String, visibility:Int = Notification.VISIBILITY_PRIVATE): android.service.notification.StatusBarNotification {
+            val n = Notification.Builder(c,"local-test").setContentTitle("Class group")
+                .setContentText(text).setCategory(Notification.CATEGORY_MESSAGE).setVisibility(visibility).build()
+            return android.service.notification.StatusBarNotification(pkg,pkg,37,"local-test",android.os.Process.myUid(),
+                android.os.Process.myPid(),0,n,android.os.Process.myUserHandle(),1000L)
+        }
+        val first = fixture("See you after class")
+        assertNull(NoticeReader.from(first,emptySet()))
+        assertNull(NoticeReader.from(fixture("Login verification code"),permitted))
+        assertNull(NoticeReader.from(fixture("Private",Notification.VISIBILITY_SECRET),permitted))
+        val item=NoticeReader.from(first,permitted)!!
+        assertEquals("Class group",item.title)
+        assertTrue(item.isMessage && !item.reply)
+        assertTrue(item.speech().contains("after class"))
+        assertNotEquals(item.id,NoticeReader.from(fixture("Changed"),permitted)!!.id)
+    }
     @Test fun ignoresNonReplyActions() {
         val pi = PendingIntent.getBroadcast(c,39, Intent("fixture").setPackage(c.packageName),PendingIntent.FLAG_IMMUTABLE)
         val action = Notification.Action.Builder(null,"Delete",pi).build()

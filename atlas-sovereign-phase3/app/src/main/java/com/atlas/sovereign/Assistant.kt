@@ -85,6 +85,20 @@ internal object Assistant {
             voiceProblem = "Speech output failed. Check the offline voice in Android settings."
         }
     }
+    fun acknowledge(c: Context) {
+        val open = c.unlocked()
+        status = if (open) "Listening for a command" else "Unlock your phone to give a command."
+        if (ready) {
+            speakNow(if (open) "Yes?" else "Unlock your phone first.")
+        } else {
+            init(c)
+            runCatching {
+                val tone = android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 35)
+                tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120)
+                main.postDelayed({ tone.release() }, 250)
+            }
+        }
+    }
     fun stopSpeaking() {
         queued = null
         utterance++
@@ -199,7 +213,8 @@ internal object Assistant {
                 } else if (list.size == 1) read(c,list.first())
                 else {
                     val speech = list.mapIndexed { i, item -> (i+1).toString() + ". " + item.speech() }.joinToString(". ")
-                    say(c, speech + ". To select one, say read message one, for example.", "Reading " + list.size + " notifications")
+                    val example = if (command.messagesOnly) "read message one" else "read notification one"
+                    say(c, speech + ". To select one, say " + example + ".", "Reading " + list.size + " notifications")
                 }
             }
             Command.Dismiss, is Command.Reply -> {

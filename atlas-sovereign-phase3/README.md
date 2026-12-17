@@ -1,6 +1,6 @@
 # Atlas Sovereign 0.3.0 · Voice assistant for Android
 
-Atlas starts on Home. Tap the microphone to give one English command or turn on **Voice standby** while the app is open and the phone is unlocked. Grant microphone and notification permissions. Wait for the wake prompt, say **Atlas**, pause for “Yes?”, then say your command. When standby is on you can use other apps. Stop it from the ongoing notification or by saying “Atlas”, pausing and saying “stop listening”. This is an opt-in microphone foreground service, with no automatic start at boot or after being killed. Android can interrupt it. Continuous local speech recognition uses battery. Standby does not identify who is speaking. Unlock the screen for commands. Spoken replies require an installed offline English Android TTS voice.
+Atlas starts on Home. Tap the microphone to give one English command or turn on **Voice standby** while the app is open and the phone is unlocked. Grant microphone and notification permissions. Wait for the wake prompt, say **Atlas**, pause for “Yes?” or a tone, then say your command. When standby is on you can use other apps. Stop it from the ongoing notification or by saying “Atlas”, pausing and saying “stop listening”. This is an opt-in microphone foreground service, with no automatic start at boot or after being killed. Android can interrupt it. Continuous local speech recognition uses battery. Standby does not identify who is speaking. Unlock the screen for commands. Spoken replies require an installed offline English Android TTS voice.
 
 ## Commands
 

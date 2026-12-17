@@ -151,7 +151,7 @@ jobs:
             adb exec-out screencap -p > emulator.png
             grep -q 'ATLAS' ui.xml
             grep -q 'Tap to speak' ui.xml
-            grep -Eq 'OK \(15 tests\)' android-tests.txt
+            grep -Eq 'OK \(16 tests\)' android-tests.txt
             grep -Eq 'OK \(2 tests\)' inference-tests.txt
             grep -q 'ATLAS VOICE FIXTURE' voice.txt
             if adb logcat -d -s AndroidRuntime | grep 'FATAL EXCEPTION'; then exit 1; fi

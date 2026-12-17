@@ -76,9 +76,35 @@ class AssistantListener : NotificationListenerService() {
     }
     override fun onNotificationRemoved(sbn: StatusBarNotification) { Assistant.changed(sbn.key) }
 
-    private fun inspect(sbn: StatusBarNotification): Notice? {
+    private fun inspect(sbn: StatusBarNotification) = NoticeReader.from(sbn, selected(this))
+    internal fun current(): List<Notice> {
+        if (!unlocked() || connected !== this || !permitted(this)) return emptyList()
+        val allowed = selected(this)
+        return runCatching { activeNotifications.orEmpty().filter { it.packageName in allowed }
+            .sortedByDescending { it.postTime }.mapNotNull { runCatching { inspect(it) }.getOrNull() }.take(12) }
+            .getOrDefault(emptyList())
+    }
+    internal fun perform(id: NoticeId, body: String?): String {
+        check(connected === this && permitted(this) && unlocked()) { "Unlock this phone and check notification access." }
+        val sbn = getActiveNotifications(arrayOf(id.key))?.singleOrNull()
+        val notice = sbn?.let { inspect(it) }
+        check(sbn != null && notice != null && notice.id == id) { "This notification changed. Read it again before acting." }
+        if (body == null) {
+            check(notice.dismiss && unlocked()) { "This notification can't be dismissed." }
+            cancelNotification(id.key)
+            return "Dismissal requested."
+        }
+        val action = DirectReply.action(sbn.notification, sbn.packageName)
+        check(notice.reply && action != null && unlocked()) { "Reply in the original app." }
+        action.actionIntent.send(this, 0, DirectReply.intent(action, body))
+        return "Reply handed to " + notice.app + "."
+    }
+}
+
+internal object NoticeReader {
+    fun from(sbn: StatusBarNotification, allowed: Set<String>): Notice? {
         val pkg = sbn.packageName
-        if (sbn.user != Process.myUserHandle() || pkg !in selected(this)) return null
+        if (sbn.user != Process.myUserHandle() || pkg !in allowed) return null
         val app = NoticePolicy.apps[pkg] ?: return null
         val n = sbn.notification
         if (sbn.isOngoing || n.visibility == Notification.VISIBILITY_SECRET ||
@@ -98,26 +124,5 @@ class AssistantListener : NotificationListenerService() {
             (n.category == null && pkg in setOf("com.whatsapp","com.google.android.apps.messaging","com.samsung.android.messaging","org.thoughtcrime.securesms","org.telegram.messenger","com.facebook.orca"))
         return Notice(NoticeId(sbn.key,sbn.postTime,digest), app, title.take(80), body.take(260), message,
             message && title.isNotBlank() && DirectReply.action(n,pkg) != null, sbn.isClearable)
-    }
-    internal fun current(): List<Notice> {
-        if (!unlocked() || connected !== this || !permitted(this)) return emptyList()
-        return runCatching { activeNotifications.orEmpty().filter { it.packageName in selected(this) }
-            .sortedByDescending { it.postTime }.mapNotNull { runCatching { inspect(it) }.getOrNull() }.take(12) }
-            .getOrDefault(emptyList())
-    }
-    internal fun perform(id: NoticeId, body: String?): String {
-        check(connected === this && permitted(this) && unlocked()) { "Unlock this phone and check notification access." }
-        val sbn = getActiveNotifications(arrayOf(id.key))?.singleOrNull()
-        val notice = sbn?.let { inspect(it) }
-        check(sbn != null && notice != null && notice.id == id) { "This notification changed. Read it again before acting." }
-        if (body == null) {
-            check(notice.dismiss && unlocked()) { "This notification can't be dismissed." }
-            cancelNotification(id.key)
-            return "Dismissal requested."
-        }
-        val action = DirectReply.action(sbn.notification, sbn.packageName)
-        check(notice.reply && action != null && unlocked()) { "Reply in the original app." }
-        action.actionIntent.send(this, 0, DirectReply.intent(action, body))
-        return "Reply handed to " + notice.app + "."
     }
 }

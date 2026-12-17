@@ -188,18 +188,18 @@ class VoiceStandby : Service() {
                 if (!awaiting) {
                     if (!VoiceCommands.isWake(words)) continue
                     if (!unlocked()) {
-                        main.post { if (active.get()) Assistant.show("Unlock your phone to give a command.") }
+                        main.post { if (active.get()) Assistant.acknowledge(this) }
                         continue
                     }
                     awaiting = true
                     deadline = now + 12000
                     blockedUntil = now + 500
                     publish()
-                    main.post { if (active.get()) Assistant.say(this,"Yes?","Listening for a command") }
+                    main.post { if (active.get()) Assistant.acknowledge(this) }
                 } else {
                     if (VoiceCommands.isWake(words)) {
                         blockedUntil = now + 500
-                        main.post { if (active.get()) Assistant.say(this,"Yes?","Listening for a command") }
+                        main.post { if (active.get()) Assistant.acknowledge(this) }
                         continue
                     }
                     main.post { if (active.get() && unlocked()) Assistant.microphone(this,words) }

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,7 @@ import com.atlas.sovereign.core.*
     val hint = when (state) {
         VoiceState.OFF -> "One command at a time"
         VoiceState.PREPARING -> "Loading the offline speech model"
-        VoiceState.WAITING -> "Pause for “Yes?” before your command"
+        VoiceState.WAITING -> "Wait for “Yes?” or the tone, then speak"
         VoiceState.COMMAND -> "Say a command in English"
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(
