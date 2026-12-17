@@ -1,0 +1,169 @@
+name: Build Atlas Sovereign Phase 3
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'atlas-sovereign-phase3/**'
+      - '.github/workflows/atlas-sovereign-phase3.yml'
+permissions:
+  contents: read
+jobs:
+  inference-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive this revision
+        run: git archive --format=zip --output=Atlas-Sovereign-Phase3-source.zip HEAD:atlas-sovereign-phase3
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch and verify pinned llama.cpp runtime
+        working-directory: atlas-sovereign-phase3
+        run: |
+          bash scripts/fetch-runtime.sh
+          bash scripts/fetch-voice.sh
+      - name: Native preflight tests
+        working-directory: atlas-sovereign-phase3
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror runtime/src/main/cpp/model_header.cpp runtime/tests/header_test.cpp -o /tmp/atlas-header-tests
+          /tmp/atlas-header-tests
+      - name: Prepare Android SDK and NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Core tests and Android Kotlin compilation
+        working-directory: atlas-sovereign-phase3
+        run: |
+          gradle --daemon --max-workers=3 :core:test :app:compileDebugAndroidTestKotlin
+          python3 -c "from pathlib import Path; import xml.etree.ElementTree as ET; print('ATLAS JVM passed',sum(int(ET.parse(p).getroot().attrib['tests']) for p in Path('core/build/test-results/test').glob('TEST-*.xml')))"
+      - name: Compile native inference and Android app
+        working-directory: atlas-sovereign-phase3
+        run: gradle --daemon --max-workers=3 :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Verify APK and offline permissions
+        run: |
+          APK=atlas-sovereign-phase3/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee permissions.txt
+          if grep -Eq 'android.permission.INTERNET|android.permission.SYSTEM_ALERT_WINDOW|android.permission.MANAGE_EXTERNAL_STORAGE|android.permission.READ_SMS|android.permission.SEND_SMS|android.permission.READ_CONTACTS' permissions.txt; then exit 1; fi
+          grep -F 'android.permission.RECORD_AUDIO' permissions.txt
+          unzip -l "$APK" | grep 'assets/atlas-voice.zip'
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libvosk.so'
+          unzip -l "$APK" | grep 'lib/x86_64/libvosk.so'
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libatlas_native.so'
+          unzip -l "$APK" | grep 'lib/x86_64/libatlas_native.so'
+          unzip -l "$APK" | grep 'assets/licenses/llama.cpp-LICENSE.txt'
+          cp "$APK" Atlas-Sovereign-0.3.0.apk
+          cp atlas-sovereign-phase3/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk Atlas-Sovereign-Phase3-tests.apk
+          sha256sum Atlas-Sovereign-0.3.0.apk | tee Atlas-Sovereign-0.3.0.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase3-APK
+          path: |
+            Atlas-Sovereign-0.3.0.apk
+            Atlas-Sovereign-0.3.0.apk.sha256
+            permissions.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase3-source
+          path: Atlas-Sovereign-Phase3-source.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase3-test-package
+          path: Atlas-Sovereign-Phase3-tests.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-Sovereign-Phase3-core-test-report
+          path: atlas-sovereign-phase3/core/build/test-results/test/
+          if-no-files-found: warn
+  real-inference-emulator:
+    needs: inference-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase3-APK
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase3-test-package
+          path: tests
+      - name: Download and checksum publisher's real Qwen GGUF
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 40 --max-time 480 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf' -o /tmp/atlas-qwen.gguf
+          echo '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  /tmp/atlas-qwen.gguf' | sha256sum -c -
+      - name: Prepare synthetic local English speech fixtures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng sox
+          espeak-ng -v en-us -s 135 -w /tmp/wake.wav "Hey Atlas"
+          espeak-ng -v en-us -s 135 -w /tmp/command.wav "What time is it?"
+          for f in wake command; do sox "/tmp/$f.wav" -r 16000 -c 1 -b 16 -e signed-integer -t raw "/tmp/$f.pcm" pad 0.35 1; done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: true
+          script: |
+            adb install apk/Atlas-Sovereign-0.3.0.apk
+            adb install tests/Atlas-Sovereign-Phase3-tests.apk
+            adb shell pm grant com.atlas.sovereign android.permission.RECORD_AUDIO
+            adb shell pm grant com.atlas.sovereign android.permission.POST_NOTIFICATIONS
+            adb shell run-as com.atlas.sovereign mkdir -p files
+            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/wake.pcm'" < /tmp/wake.pcm
+            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/command.pcm'" < /tmp/command.pcm
+            adb shell am instrument -w -r -e class com.atlas.sovereign.FoundationTest,com.atlas.sovereign.PhaseThreeTest,com.atlas.sovereign.ScreenTest com.atlas.sovereign.test/androidx.test.runner.AndroidJUnitRunner | tee android-tests.txt
+            adb logcat -d -s System.out | grep -F 'ATLAS VOICE FIXTURE' | tee voice.txt
+            adb logcat -d -s AndroidRuntime | tail -n 80
+            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/phase3-test.gguf'" < /tmp/atlas-qwen.gguf
+            adb shell run-as com.atlas.sovereign sha256sum files/phase3-test.gguf | grep -F '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db'
+            adb shell am instrument -w -r -e class com.atlas.sovereign.InferenceTest -e modelPath /data/user/0/com.atlas.sovereign/files/phase3-test.gguf com.atlas.sovereign.test/androidx.test.runner.AndroidJUnitRunner | tee inference-tests.txt
+            adb logcat -d -s System.out | grep -E 'ATLAS REAL INFERENCE|ATLAS CONTEXT INFERENCE|ATLAS PLAN|ATLAS REVIEW|ATLAS COMPARISON' | tee generated-results.txt
+            adb shell run-as com.atlas.sovereign rm files/phase3-test.gguf
+            adb shell am start -W -n com.atlas.sovereign/.MainActivity
+            sleep 5
+            adb shell pidof com.atlas.sovereign
+            adb shell uiautomator dump /sdcard/atlas-sovereign.xml
+            adb pull /sdcard/atlas-sovereign.xml ui.xml
+            adb exec-out screencap -p > emulator.png
+            grep -q 'ATLAS' ui.xml
+            grep -q 'Tap to speak' ui.xml
+            grep -Eq 'OK \(15 tests\)' android-tests.txt
+            grep -Eq 'OK \(2 tests\)' inference-tests.txt
+            grep -q 'ATLAS VOICE FIXTURE' voice.txt
+            if adb logcat -d -s AndroidRuntime | grep 'FATAL EXCEPTION'; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-Sovereign-Phase3-inference-evidence
+          path: |
+            android-tests.txt
+            voice.txt
+            inference-tests.txt
+            generated-results.txt
+            ui.xml
+            emulator.png
+          if-no-files-found: warn

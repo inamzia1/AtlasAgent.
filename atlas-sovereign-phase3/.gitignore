@@ -1,0 +1,10 @@
+.gradle/
+**/build/
+local.properties
+*.gguf
+*.apk
+
+third_party/
+
+app/src/main/assets/atlas-voice.zip
+app/src/main/assets/licenses/
