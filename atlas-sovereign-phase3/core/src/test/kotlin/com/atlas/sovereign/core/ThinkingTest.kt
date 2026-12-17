@@ -26,6 +26,17 @@ class ThinkingTest {
         assertTrue(Thinking.assess(Task.COMPARE,"Choice: A",false).warning)
         assertFalse(Thinking.assess(Task.COMPARE,"Choice: A\nWhy: quiet\nTrade-off: slower",false).warning)
     }
+    @Test fun suppressesConflictingChoicesEvenAtTokenLimit() {
+        val raw = "Choice: Walk\nWhy: near\nTrade-off: time\n**Choice:** Cycle"
+        val quality = Thinking.assess(Task.COMPARE,raw,true)
+        assertTrue(quality.warning)
+        assertFalse(quality.present(raw).contains("Walk"))
+        assertTrue(quality.present(raw).contains("Score options"))
+    }
+    @Test fun doesNotReplaceASingleChoice() {
+        val raw = "Choice: Bus\nWhy: quiet\nTrade-off: travel time"
+        assertEquals(raw,Thinking.assess(Task.COMPARE,raw,false).present(raw))
+    }
     @Test fun warnsOnTruncation() { assertTrue(Thinking.assess(Task.CHAT,"One",true).warning) }
     @Test fun warnsOnMissingSteps() { assertTrue(Thinking.assess(Task.PLAN,"Please specify a topic.",false).warning) }
     @Test fun assessmentSpotsRepeatedSteps() {

@@ -43,7 +43,10 @@ class InferenceTest {
             engine.beginRequest()
             val choice=engine.generate(file,"verified-qwen-fixture",emptyList(),
                 "Compare walking and cycling to school. The priority is a shorter travel time.",RuntimeConfig(2,1024,100),0f,task=Task.COMPARE)
-            println("ATLAS COMPARISON: "+choice.text.replace("\n"," | "))
+            val check=Thinking.assess(Task.COMPARE,choice.text,choice.stats.generatedTokens >= 100)
+            val response=check.present(choice.text)
+            println("ATLAS COMPARISON: "+response.replace("\n"," | ")+" / "+check.label)
+            assertTrue(Regex("""(?im)^choice:""").findAll(response.replace("*","")).count() <= 1)
             assertTrue(choice.text.isNotBlank() && !choice.stats.cancelled)
         }
     }

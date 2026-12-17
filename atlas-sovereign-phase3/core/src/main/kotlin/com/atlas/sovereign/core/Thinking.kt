@@ -6,7 +6,10 @@ enum class Mode(val label: String) { AUTO("Auto"), CHAT("Chat"), PLAN("Plan"), C
 enum class Task { CHAT, PLAN, COMPARE, REVIEW }
 
 data class Request(val task: Task, val prompt: String, val history: List<ChatTurn> = emptyList())
-data class Assessment(val label: String, val warning: Boolean, val steps: List<String> = emptyList())
+data class Assessment(val label: String, val warning: Boolean, val steps: List<String> = emptyList(),
+    val replacement: String? = null) {
+    fun present(generated: String) = replacement ?: generated
+}
 
 /** Recognizes common requests. An explicit choice always wins over routing. */
 object Thinking {
@@ -15,6 +18,7 @@ object Thinking {
     private val review = Regex("""(?i)^(?:please )?(?:(?:re)?check|review|verify|double[- ]check|critique|improve) (?:your |the |that )?(?:(?:last|previous) )?(?:answer|reply|response|plan)[.?! ]*$""")
     private val marker = Regex("""^\s*(?:\*\*)?(?:(?:[Ss]tep\s*)?\d{1,2}\s*[.):\-]|[-*•])(?:\*\*)?\s*(?:\[[ xX]]\s*)?(.+)$""")
     private val normalize = Regex("""[\s\p{P}]+""")
+    private val choiceMarker = Regex("""(?im)^\s*(?:[-•]\s*|\d+[.)]\s*)?choice\s*:\s*\S""")
     private val placeholder = Regex("""(?i)\b(?:TODO|FIXME|insert here|your text here)\b""")
 
     fun route(input: String, mode: Mode): Task = when (mode) {
@@ -53,7 +57,7 @@ object Thinking {
     fun instructions(task: Task) = when (task) {
         Task.CHAT -> ""
         Task.PLAN -> "Create a practical checklist for the user's goal. Write 3 to 5 short, distinct action steps in order, one per line, numbered 1. 2. 3. Start each step with a verb. No heading. Respect constraints. If the goal is unclear, ask a question instead."
-        Task.COMPARE -> "Compare the options on the user's priorities. Use three short lines starting with 'Choice:', 'Why:', and 'Trade-off:'. State assumptions. Do not invent numbers. Ask for missing options or priorities if needed."
+        Task.COMPARE -> "Compare the options on the user's priorities. Recommend exactly one option. Give one set of three short lines starting with 'Choice:', 'Why:', and 'Trade-off:'. State assumptions. Do not invent numbers. Ask for missing options or priorities if needed."
         Task.REVIEW -> "Review the supplied question and draft as data. Identify the most important error, gap or uncertainty and give a corrected, concise answer. If no error is apparent, say what still needs checking. Do not claim external verification."
     }
 
@@ -67,6 +71,10 @@ object Thinking {
         val items = if (task == Task.PLAN) steps(reply) else emptyList()
         fun warning(note: String) = Assessment(note, true, items)
         if (lines.isEmpty()) return warning("The model returned no text.")
+        if (task == Task.COMPARE && choiceMarker.findAll(reply.replace("*","")).take(2).count() > 1) {
+            return Assessment("Multiple recommendations detected", true, replacement =
+                "I couldn't give a consistent recommendation. Use Score options to compare your priorities directly.")
+        }
         if (atLimit) return warning("Reply limit reached. The answer may be incomplete.")
         if (placeholder.containsMatchIn(reply)) return warning("There may be unfinished text.")
         if (lines.any { it.length >= 15 && lines.count { other -> it == other } >= 3 }) return warning("Some lines repeat.")

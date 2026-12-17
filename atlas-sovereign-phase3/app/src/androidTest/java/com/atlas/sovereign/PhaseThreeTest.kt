@@ -119,6 +119,11 @@ class PhaseThreeTest {
             val wake = Recognizer(model,16000f,VoiceCommands.WAKE_GRAMMAR).use { transcribe(it,sample) }
             val heard = Recognizer(model,16000f).use { transcribe(it,command) }
             println("ATLAS VOICE FIXTURE: wake=" + wake + " command=" + heard)
+            val read = Recognizer(model,16000f).use { transcribe(it,File(c.filesDir,"read.pcm")) }
+            val response = Recognizer(model,16000f).use { transcribe(it,File(c.filesDir,"reply.pcm")) }
+            println("ATLAS VOICE FIXTURE: read=" + read + " ; reply=" + response)
+            println("ATLAS VOICE FIXTURE: read routed=" + (VoiceCommands.parse(read)==Command.Read(true)) +
+                " ; reply routed=" + (VoiceCommands.parse(response) is Command.Reply))
             assertTrue("Wake sample decoded as " + wake, VoiceCommands.isWake(wake))
             assertEquals("Command decoded as " + heard, Command.Time,VoiceCommands.parse(heard))
         }

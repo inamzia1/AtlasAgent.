@@ -270,7 +270,7 @@ class MainActivity : ComponentActivity() {
                 inference.generate(f,record.digest,request.history,request.prompt,settings,
                     if(request.task==Task.CHAT) 0.6f else 0f,
                     { updateProgress(if (it.startsWith("Generating")) phase else it) },{part->
-                    runOnUiThread{if(!isFinishing&&!isDestroyed)streamText=part}
+                    if (request.task != Task.COMPARE) runOnUiThread{if(!isFinishing&&!isDestroyed)streamText=part}
                 },task=request.task)
             }
             runOnUiThread {
@@ -282,10 +282,12 @@ class MainActivity : ComponentActivity() {
                         } else {
                             lastTask = request.task
                             lastStats = generated.stats
-                            assessment = Thinking.assess(request.task, generated.text,
+                            val check = Thinking.assess(request.task, generated.text,
                                 generated.stats.generatedTokens >= settings.outputTokens.toLong())
-                            chatHistory=ConversationPolicy.remember(contextHistory,text,generated.text)
-                            if (voice && foreground && unlocked()) Assistant.say(this,generated.text,"Spoken answer in Chat")
+                            assessment = check
+                            val answer = check.present(generated.text)
+                            chatHistory=ConversationPolicy.remember(contextHistory,text,answer)
+                            if (voice && foreground && unlocked()) Assistant.say(this,answer,"Spoken answer in Chat")
                         }
                     }.onFailure{
                         if (!review) draft=text
@@ -477,7 +479,7 @@ class MainActivity : ComponentActivity() {
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     if (lastTask == Task.PLAN) TextButton(onClick = { editReplyAsPlan() }, enabled = canSave && !busy) { Text("Edit & save plan") }
                                     if (lastTask == Task.COMPARE) TextButton(onClick = { screen = 2 }) { Text("Score options") }
-                                    TextButton(enabled = modelReady && !busy, onClick = { sendMessage(review = true) }) { Text("Review answer") }
+                                    if (assessment?.replacement == null) TextButton(enabled = modelReady && !busy, onClick = { sendMessage(review = true) }) { Text("Review answer") }
                                 }
                             }
                             lastStats?.let { st ->

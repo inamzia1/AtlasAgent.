@@ -111,7 +111,9 @@ jobs:
           sudo apt-get install -y -qq espeak-ng sox
           espeak-ng -v en-us -s 135 -w /tmp/wake.wav "Hey Atlas"
           espeak-ng -v en-us -s 135 -w /tmp/command.wav "What time is it?"
-          for f in wake command; do sox "/tmp/$f.wav" -r 16000 -c 1 -b 16 -e signed-integer -t raw "/tmp/$f.pcm" pad 0.35 1; done
+          espeak-ng -v en-us -s 135 -w /tmp/read.wav "Read my messages"
+          espeak-ng -v en-us -s 135 -w /tmp/reply.wav "Reply I will be there soon"
+          for f in wake command read reply; do sox "/tmp/$f.wav" -r 16000 -c 1 -b 16 -e signed-integer -t raw "/tmp/$f.pcm" pad 0.35 1; done
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -135,6 +137,8 @@ jobs:
             adb shell run-as com.atlas.sovereign mkdir -p files
             adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/wake.pcm'" < /tmp/wake.pcm
             adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/command.pcm'" < /tmp/command.pcm
+            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/read.pcm'" < /tmp/read.pcm
+            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/reply.pcm'" < /tmp/reply.pcm
             adb shell am instrument -w -r -e class com.atlas.sovereign.FoundationTest,com.atlas.sovereign.PhaseThreeTest,com.atlas.sovereign.ScreenTest com.atlas.sovereign.test/androidx.test.runner.AndroidJUnitRunner | tee android-tests.txt
             adb logcat -d -s System.out | grep -F 'ATLAS VOICE FIXTURE' | tee voice.txt
             adb logcat -d -s AndroidRuntime | tail -n 80
