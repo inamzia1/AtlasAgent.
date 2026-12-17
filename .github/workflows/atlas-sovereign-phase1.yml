@@ -1,0 +1,128 @@
+name: Build Atlas Sovereign Phase 1
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Atlas-Sovereign-Phase1-source.zip.b64'
+      - '.github/workflows/atlas-sovereign-phase1.yml'
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project
+        run: |
+          base64 -d Atlas-Sovereign-Phase1-source.zip.b64 > Atlas-Sovereign-Phase1-source.zip
+          unzip -t Atlas-Sovereign-Phase1-source.zip
+          mkdir atlas-sovereign
+          unzip -q Atlas-Sovereign-Phase1-source.zip -d atlas-sovereign
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test native C++ preflight parser
+        working-directory: atlas-sovereign
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror runtime/src/main/cpp/model_header.cpp runtime/tests/header_test.cpp -o /tmp/atlas-header-tests
+          /tmp/atlas-header-tests
+      - name: Prepare Android SDK and native toolchain
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Test core and compile Android packages
+        working-directory: atlas-sovereign
+        run: gradle --no-daemon :core:test :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Verify signature and offline permissions
+        shell: bash
+        run: |
+          APK=atlas-sovereign/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee permissions.txt
+          if grep -Eq 'android.permission.INTERNET|android.permission.RECORD_AUDIO|android.permission.SYSTEM_ALERT_WINDOW|android.permission.MANAGE_EXTERNAL_STORAGE' permissions.txt; then
+            echo 'Unexpected network or sensitive permission'; exit 1
+          fi
+          cp "$APK" Atlas-Sovereign-0.1.0.apk
+          cp atlas-sovereign/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk Atlas-Sovereign-tests.apk
+          sha256sum Atlas-Sovereign-0.1.0.apk > Atlas-Sovereign-0.1.0.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase1-APK
+          path: |
+            Atlas-Sovereign-0.1.0.apk
+            Atlas-Sovereign-0.1.0.apk.sha256
+            permissions.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase1-source
+          path: Atlas-Sovereign-Phase1-source.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase1-test-package
+          path: Atlas-Sovereign-tests.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-Sovereign-core-test-report
+          path: atlas-sovereign/core/build/test-results/test/
+          if-no-files-found: warn
+  virtual-device:
+    needs: foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase1-APK
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: Atlas-Sovereign-Phase1-test-package
+          path: tests
+      - name: Enable virtual-device acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install apk/Atlas-Sovereign-0.1.0.apk
+            adb install tests/Atlas-Sovereign-tests.apk
+            adb shell am instrument -w -r com.atlas.sovereign.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.txt
+            grep -Eq 'OK \(5 tests\)' instrumentation.txt
+            adb shell am start -W -n com.atlas.sovereign/.MainActivity
+            sleep 5
+            adb shell pidof com.atlas.sovereign
+            adb shell uiautomator dump /sdcard/atlas-sovereign.xml
+            adb pull /sdcard/atlas-sovereign.xml ui.xml
+            grep -q 'Native runtime ready' ui.xml
+            grep -q 'No model imported' ui.xml
+            ! adb logcat -d -s AndroidRuntime | grep 'FATAL EXCEPTION'
+            adb exec-out screencap -p > emulator.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-Sovereign-Phase1-emulator-evidence
+          path: |
+            instrumentation.txt
+            ui.xml
+            emulator.png
+          if-no-files-found: warn
