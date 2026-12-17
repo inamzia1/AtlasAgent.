@@ -1,0 +1,101 @@
+name: Build Atlas Reborn
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Atlas-Reborn-1.0-source.zip.b64'
+      - '.github/workflows/atlas-reborn.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract fresh source
+        run: |
+          base64 -d Atlas-Reborn-1.0-source.zip.b64 > Atlas-Reborn-1.0-source.zip
+          unzip -t Atlas-Reborn-1.0-source.zip
+          mkdir -p atlas-reborn
+          unzip -q Atlas-Reborn-1.0-source.zip -d atlas-reborn
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test retrieval and local algorithm engine
+        working-directory: atlas-reborn
+        run: |
+          mkdir -p /tmp/atlas-tests
+          javac -d /tmp/atlas-tests app/src/main/java/com/atlas/reborn/Logic.java tests/LogicTest.java
+          java -cp /tmp/atlas-tests com.atlas.reborn.LogicTest
+      - name: Prepare Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Compile Android APK
+        working-directory: atlas-reborn
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose atlas-reborn/app/build/outputs/apk/debug/app-debug.apk
+          cp atlas-reborn/app/build/outputs/apk/debug/app-debug.apk Atlas-Reborn-1.0.apk
+          sha256sum Atlas-Reborn-1.0.apk | tee Atlas-Reborn-1.0.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Reborn-1.0-APK
+          path: |
+            Atlas-Reborn-1.0.apk
+            Atlas-Reborn-1.0.apk.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Reborn-1.0-source
+          path: Atlas-Reborn-1.0-source.zip
+          if-no-files-found: error
+  emulator-smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Atlas-Reborn-1.0-APK
+          path: apk
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install apk/Atlas-Reborn-1.0.apk
+            adb shell am start -W -n com.atlas.reborn/.MainActivity
+            sleep 4
+            adb shell pidof com.atlas.reborn
+            adb shell uiautomator dump /sdcard/atlas-ui.xml
+            adb pull /sdcard/atlas-ui.xml atlas-ui.xml
+            grep -q 'Set up offline AI' atlas-ui.xml
+            ! adb logcat -d -s AndroidRuntime | grep 'FATAL EXCEPTION'
+            adb exec-out screencap -p > atlas-smoke.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-Reborn-emulator-smoke
+          path: |
+            atlas-ui.xml
+            atlas-smoke.png
+          if-no-files-found: warn
