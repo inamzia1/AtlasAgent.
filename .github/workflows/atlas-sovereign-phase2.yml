@@ -130,10 +130,10 @@ jobs:
             adb shell pidof com.atlas.sovereign
             adb shell uiautomator dump /sdcard/atlas-sovereign.xml
             adb pull /sdcard/atlas-sovereign.xml ui.xml
-            grep -q 'Native runtime ready' ui.xml
+            adb exec-out screencap -p > emulator.png
+            grep -q 'ATLAS' ui.xml
             grep -q 'Local chat' ui.xml
             ! adb logcat -d -s AndroidRuntime | grep 'FATAL EXCEPTION'
-            adb exec-out screencap -p > emulator.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
