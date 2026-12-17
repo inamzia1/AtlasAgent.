@@ -5,6 +5,7 @@ Atlas starts on Home. Tap the microphone to give one English command or turn on 
 ## Commands
 
 - “What time is it?”, “Battery level”, “Next step”, “Open calculator”, “Open camera”, “Open calendar”, “Open clock”, “Open messages”, “Open settings”, “Open Wi-Fi settings”.
+- “Pause music”, “Resume music”, “Next track”, “Previous track” send a playback control to the current Android media session. Your player must support the command.
 - “Read my notifications” or “Read my messages” speaks up to three active items. “Read latest message” or “Read message two” selects one. To issue a second command in standby, say “Atlas” again and wait for the response.
 - “Reply I will be there soon” drafts a reply to a recently selected item. “Dismiss it” prepares removal from the notification shade. Review the conversation and exact text in Atlas and tap to confirm. A draft expires after 90 seconds or if its notification changes. Check speech recognition carefully, especially names and numbers. The originating app handles delivery. Some apps offer no compatible text reply action.
 - “Ask” followed by a question uses the optional local language model while Atlas is in front. The model cannot issue commands. When Atlas is behind another app, requests to launch other apps use an Android notification and a tap in Atlas.

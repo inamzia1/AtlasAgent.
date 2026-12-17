@@ -111,7 +111,7 @@ import com.atlas.sovereign.core.*
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("Try saying",fontWeight=FontWeight.SemiBold)
-        Text("“Read my latest message”\n“Reply I’ll be there soon”\n“Open camera”\n“Battery level”\n“Stop listening”",color=Muted,lineHeight=25.sp)
+        Text("“Read my latest message”\n“Reply I’ll be there soon”\n“Open camera”\n“Pause music”\n“Battery level”\n“Stop listening”",color=Muted,lineHeight=25.sp)
         Text("For general questions, import a model in Setup and say “Ask” followed by your question while Atlas is open.",fontSize=13.sp,color=Muted)
     }
 }

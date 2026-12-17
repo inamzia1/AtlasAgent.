@@ -10,7 +10,7 @@ data class Assessment(val label: String, val warning: Boolean, val steps: List<S
 
 /** Recognizes common requests. An explicit choice always wins over routing. */
 object Thinking {
-    private val compare = Regex("""(?i)\b(compare|comparison|versus|vs\.?|pros and cons|which (?:is|one|would|should)|choose between|decide between|better (?:choice|option))\b""")
+    private val compare = Regex("""(?i)\b(compare|comparison|versus|vs\.?|pros and cons|which (?:is|one|would|should)|which\b[^.?!\n]{1,65}\b(?:better|best)|choose between|decide between|better (?:choice|option))\b""")
     private val plan = Regex("""(?i)\b(plan|roadmap|checklist|schedule|step[- ]by[- ]step|break (?:it|this|that) down|steps (?:for|to))\b""")
     private val review = Regex("""(?i)^(?:please )?(?:(?:re)?check|review|verify|double[- ]check|critique|improve) (?:your |the |that )?(?:(?:last|previous) )?(?:answer|reply|response|plan)[.?! ]*$""")
     private val marker = Regex("""^\s*(?:\*\*)?(?:(?:[Ss]tep\s*)?\d{1,2}\s*[.):\-]|[-*•])(?:\*\*)?\s*(?:\[[ xX]]\s*)?(.+)$""")

@@ -1,6 +1,7 @@
 package com.atlas.sovereign
 
-import android.app.NotificationManager
+import android.media.AudioManager
+import android.view.KeyEvent
 import android.content.Context
 import android.content.Intent
 import android.os.*
@@ -160,6 +161,21 @@ internal object Assistant {
     fun run(c: Context, command: Command) {
         if (!c.unlocked()) { clearPrivate(); status = "Unlock your phone to continue."; return }
         when (command) {
+            is Command.Media -> {
+                val code = when (command.control) {
+                    Playback.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
+                    Playback.RESUME -> KeyEvent.KEYCODE_MEDIA_PLAY
+                    Playback.NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
+                    Playback.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                }
+                val result = runCatching {
+                    val manager = checkNotNull(c.getSystemService(AudioManager::class.java))
+                    manager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN,code))
+                    manager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP,code))
+                }
+                if (result.isSuccess) status = "Request sent to Android’s media player."
+                else say(c, "Media controls are unavailable.")
+            }
             Command.Wake -> say(c, "I'm listening.")
             Command.Help -> say(c, "Try read my messages, battery level, next step, or open calculator.")
             Command.Time -> say(c, "It's " + DateFormat.getTimeFormat(c).format(Date()) + ".")

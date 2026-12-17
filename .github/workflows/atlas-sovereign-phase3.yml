@@ -43,7 +43,7 @@ jobs:
       - name: Core tests and Android Kotlin compilation
         working-directory: atlas-sovereign-phase3
         run: |
-          gradle --daemon --max-workers=3 :core:test :app:compileDebugAndroidTestKotlin
+          gradle --daemon --max-workers=3 --continue :core:test :app:compileDebugAndroidTestKotlin
           python3 -c "from pathlib import Path; import xml.etree.ElementTree as ET; print('ATLAS JVM passed',sum(int(ET.parse(p).getroot().attrib['tests']) for p in Path('core/build/test-results/test').glob('TEST-*.xml')))"
       - name: Compile native inference and Android app
         working-directory: atlas-sovereign-phase3

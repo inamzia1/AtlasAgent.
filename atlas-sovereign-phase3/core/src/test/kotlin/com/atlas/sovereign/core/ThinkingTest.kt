@@ -81,6 +81,13 @@ class VoiceCommandTest {
         assertEquals(Command.Time,VoiceCommands.parse("what time is it"))
         assertEquals(Command.Battery,VoiceCommands.parse("battery level"))
     }
+    @Test fun explicitMediaEvents() {
+        assertEquals(Command.Media(Playback.PAUSE),VoiceCommands.parse("pause music"))
+        assertEquals(Command.Media(Playback.RESUME),VoiceCommands.parse("resume music"))
+        assertEquals(Command.Media(Playback.NEXT),VoiceCommands.parse("next track"))
+        assertEquals(Command.Media(Playback.PREVIOUS),VoiceCommands.parse("previous song"))
+        assertEquals(Command.Unknown,VoiceCommands.parse("next"))
+    }
     @Test fun canStop() { assertEquals(Command.Stop,VoiceCommands.parse("stop listening")) }
     @Test fun filtersProtectedNotices() {
         assertTrue(NoticePolicy.hidden("Your code is ١٢٣٤"))

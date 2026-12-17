@@ -6,7 +6,9 @@ enum class PhoneTool(val title: String) {
     CAMERA("Camera"), CALCULATOR("Calculator"), CLOCK("Clock"), CALENDAR("Calendar"),
     SETTINGS("Settings"), WIFI("Wi-Fi settings"), MESSAGES("Messages")
 }
+enum class Playback { PAUSE, RESUME, NEXT, PREVIOUS }
 sealed interface Command {
+    data class Media(val control: Playback) : Command
     data object Wake : Command
     data object Help : Command
     data object Time : Command
@@ -43,6 +45,10 @@ object VoiceCommands {
         val ordinal = text.substringAfterLast(" ")
         val index = number[ordinal]
         return when (text) {
+            "pause music", "pause media", "pause playback" -> Command.Media(Playback.PAUSE)
+            "resume music", "resume media", "resume playback", "play music" -> Command.Media(Playback.RESUME)
+            "next track", "skip track", "next song" -> Command.Media(Playback.NEXT)
+            "previous track", "previous song" -> Command.Media(Playback.PREVIOUS)
             "time", "what time is it", "what's the time", "what is the time", "tell me the time" -> Command.Time
             "battery", "battery level", "battery status", "check battery", "how much battery is left" -> Command.Battery
             "next step", "my next step", "what is next", "what's next", "read my plan" -> Command.NextStep
