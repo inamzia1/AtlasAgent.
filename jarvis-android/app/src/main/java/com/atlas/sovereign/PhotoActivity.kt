@@ -146,7 +146,7 @@ class PhotoActivity:ComponentActivity() {
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                             Button(enabled=!busy,onClick={save.launch("JARVIS-photo.jpg")}){Text("Save copy")}
                             OutlinedButton(enabled=!busy,onClick={
-                                job({Pictures.share(this,bitmap)}){share->if(unlocked() && hasWindowFocus()) startActivity(Intent.createChooser(share,"Share picture"))}
+                                job({Pictures.share(this@PhotoActivity,bitmap)}){share->if(unlocked() && hasWindowFocus()) startActivity(Intent.createChooser(share,"Share picture"))}
                             }){Text("Share")}
                             TextButton(enabled=!busy,onClick={reset()}){Text("Reset")}
                         }
