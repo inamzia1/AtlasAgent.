@@ -25,8 +25,9 @@ def sourceSnapshot = tasks.register("sourceSnapshot", Zip) {
     archiveFileName.set("project.zip")
     preserveFileTimestamps = false
     reproducibleFileOrder = true
+    from(rootProject.file(".gitignore"))
     from(rootProject.projectDir) {
-        include "README.md", ".gitignore", "settings.gradle", "build.gradle", "gradle.properties", "scripts/*.sh", "scripts/*.py", "app/src/main/assets/responses.tsv"
+        include "README.md", "settings.gradle", "build.gradle", "gradle.properties", "scripts/*.sh", "scripts/*.py", "app/src/main/assets/responses.tsv"
         for (m in ["app","core","storage","runtime","speech"]) {
             include m+"/build.gradle", m+"/src/**/*.kt", m+"/src/**/*.xml",
                     m+"/src/**/*.cpp", m+"/src/**/*.hpp", m+"/src/**/CMakeLists.txt", m+"/tests/*.cpp"

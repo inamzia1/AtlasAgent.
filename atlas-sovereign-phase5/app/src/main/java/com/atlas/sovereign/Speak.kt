@@ -80,6 +80,9 @@ internal object Speak {
     }
     fun local(text:String,replyUr:Boolean=urdu):String {
         if(!replyUr) return text
+        if (text.contains("  ") && clock.matches(text.substringBefore("  "))) {
+            return local(text.substringBefore("  "),true)+" "+local(text.substringAfter("  "),true)
+        }
         dictionary[text]?.let{return it.ur}
         battery.matchEntire(text)?.let{return "بیٹری "+it.groupValues[1]+" فیصد ہے۔"}
         if(clock.matches(text)) return "اس وقت "+text+" بجے ہیں۔"
@@ -89,6 +92,9 @@ internal object Speak {
         return text
     }
     fun clips(text:String):List<String> {
+        if (text.contains("  ") && clock.matches(text.substringBefore("  "))) {
+            return clips(text.substringBefore("  "))+clips(text.substringAfter("  "))
+        }
         dictionary[text]?.let{return listOf(it.id)}
         battery.matchEntire(text)?.let { return listOf("battery","n"+it.groupValues[1],"percent") }
         clock.matchEntire(text)?.let { return listOf("time","n"+it.groupValues[1].toInt(),"hours","n"+it.groupValues[2].toInt(),"minutes") }

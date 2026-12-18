@@ -40,6 +40,15 @@ class VoiceFiveTest {
         examples(Command.Unknown,"don't call Ali","Ali ko call mat karo","علی کو فون مت کرو","do not open camera",
             "call Ali and call Hina","call *100#","call 555;555","open camera then call Ali","[unk] contact","")
     }
+    @Test fun naturalInformationQuestionsSurviveTranscriptionNoise() {
+        examples(Command.Time,"اب بھی کیا وقت ہے؟","اس وقت کتنے بجے ہیں؟","can you tell me what time it is now","abhi kitne baje hain")
+        examples(Command.Battery,"مریک بیٹری کتنی ہے۔","میرے فون کی بیٹری کتنی ہے","اب بیٹری کتنی باقی ہے","how much battery do I have left")
+        examples(Command.Greeting,"آپ کیسے؟","آپ کیسی ہیں","آپ کا حال کیسا ہے؟")
+        assertFalse(Bilingual.command("call Battery") is Command.Battery)
+        assertFalse(Bilingual.command("set time for later") is Command.Time)
+        assertFalse(Bilingual.command("open time settings") is Command.Time)
+        assertFalse(Bilingual.command("call Alex") == Command.Contact(Channel.CALL,"ali"))
+    }
     @Test fun phoneFormats() {
         assertEquals("+12025550125",Bilingual.number("+1 (202) 555-0125"))
         assertEquals("03123456789",Bilingual.number("۰۳۱۲۳۴۵۶۷۸۹"))

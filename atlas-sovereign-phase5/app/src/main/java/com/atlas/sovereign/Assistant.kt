@@ -182,7 +182,7 @@ internal object Assistant {
                 val time=java.text.SimpleDateFormat("HH:mm",Locale.ROOT).format(Date())
                 val value=c.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                 val level=if(value!=null && value in 0..100)"Battery is at "+value+" percent." else "Battery information unavailable."
-                say(c,Speak.local(time,replyUrdu)+"  "+Speak.local(level,replyUrdu))
+                say(c,time+"  "+level)
             }
             is Command.Language -> chooseLanguage(c,command.urdu)
             is Command.Contact -> { pending=null; launch=null; PhoneActions.prepare(c,command) }

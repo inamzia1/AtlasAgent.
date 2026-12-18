@@ -50,8 +50,8 @@ object Bilingual {
         }
     }
     private val known = mapOf(
-        PhoneTool.CAMERA to "camera|camera app|کامرا|کیمرہ|کیمرے|کیمرها|کیمرا|کیمارہ|کیمر|kamera",
-        PhoneTool.CALCULATOR to "calculator|کیلکولیٹر|کیلکولیٹر ایپ|کیلکلیٹر|کلکولیٹر|کیلکولیٹر کھل",
+        PhoneTool.CAMERA to "camera|camera app|کامرا|کیمرہ|کیمرے|کیمرا|کیمارہ|کیمر|kamera",
+        PhoneTool.CALCULATOR to "calculator|کیلکولیٹر|کیلکولیٹر ایپ|کیلکلیٹر|کلکولیٹر|کیلکولٹر",
         PhoneTool.CLOCK to "clock|alarms|alarm|گھڑی|الارم|ghari",
         PhoneTool.CALENDAR to "calendar|کیلنڈر|کیلنڈر ایپ|کلینڈر",
         PhoneTool.SETTINGS to "settings|setting|phone settings|سیٹنگ|سیٹنگز|سیٹنگس|ترتیبات|فون کی سیٹنگز",
@@ -70,7 +70,7 @@ object Bilingual {
     private val forbidden=Regex("""(?:^| )(?:don't|dont|do not|never|not|except|cancel the|مت|نہیں|نہ|نہ کرو|mat|nahi|nahin)(?: |$)""")
     private val callFront=Regex("""^(?:call|dial|phone|ring|make a call to|place a call to|give a call to|فون کرو|کال کرو) (.+)$""")
     private val callBack=Regex("""^(.+?) (?:کو |پر |سے |ko |par |pe )?(?:کال|فون|ڈائل|phone|call|dial) (?:کرو|کر دو|کرنا|کر دیں|کر دیجئے|کر دیجیے|کریں|لگاؤ|لگا دو|ملاؤ|karo|kro|krdo|kar do|laga do|lagao|mila do|karna)$""")
-    private val whatsapp="(?:whats ?app|wa|واٹس ایپ|واٹس اپ|واٹسایپ|واٹساپ|واٹسپ|واٹسیپ|واٹ سپ|واٹس اپپ)"
+    private val whatsapp="(?:whats ?app|wa|واٹس آپ|واٹس اپ|واٹز ایپ|واتس ایپ|واٹساپ|واٹس ایپ|واٹس اپ|واٹسایپ|واٹساپ|واٹسپ|واٹسیپ|واٹ سپ|واٹس اپپ)"
     private val chatFront=Regex("""^(?:open |show |start |go to )?(?:a |the |my )?($whatsapp|sms|text|messages?) (?:chat |conversation )?(?:with |for |to )?(.+)$""")
     private val chatEnd=Regex("""^(?:open |show |start |go to )?(.+?)(?:'s| کی| کیلیے| کا| ko| ki| ka)? ($whatsapp|sms|میسج|پیغام|چیٹ|chat)(?: (?:chat|چیٹ|conversation|میسج|پر چیٹ))?$""")
     private val chatWith=Regex("""^(?:open |show |start )?(?:a |my )?(?:chat|conversation) with (.+?)(?: on ($whatsapp|sms))?$""")
@@ -102,6 +102,41 @@ object Bilingual {
         return null
     }
     private val timeUnits=Regex("""^(?:set (?:a |an )?(?:timer for )?|start (?:a )?(?:timer for )?)?(\d{1,3}|[a-z]+|[\u0600-\u06ff]+) (minutes?|seconds?|منٹ|سیکنڈ|minut|minute)(?: (?:کا |ka )?(?:timer|ٹائمر))?(?: (?:لگاؤ|لگا دو|چلاؤ|lagao|laga do|start karo))?$""")
+    // Tolerate a single transcription error in an information word only. This matcher
+    // never picks a contact, opens an app, or changes device state.
+    private fun near(a:String,b:String):Boolean {
+        if(a==b) return true
+        if(minOf(a.length,b.length)<4 || kotlin.math.abs(a.length-b.length)>1) return false
+        var i=0;var j=0;var edits=0
+        while(i<a.length && j<b.length) {
+            if(a[i]==b[j]) {i++;j++;continue}
+            if(++edits>1) return false
+            if(a.length>=b.length) i++
+            if(b.length>=a.length) j++
+        }
+        return edits+(a.length-i)+(b.length-j)<=1
+    }
+    private val actionWords=setOf("open","launch","call","text","phone","message","reply","send","set","timer","alarm",
+        "کھول","کھولو","بند","چلاؤ","واٹس","کال","فون","بھیجو","میسج","پیغام","جواب","الارم","ٹائمر","لگاؤ","کرو","کہو",
+        "کھولیں","پڑھو","kholo","karo","lagao","bhejo","chalao","after","then","and","اور","پھر")
+    private fun information(s:String):Command? {
+        val words=s.split(' ')
+        if (words.size !in 2..9 || words.any{it in actionWords && it!="فون"}) return null
+        val set=words.toSet()
+        fun has(vararg terms:String)=terms.any{it in set}
+        fun keyword(vararg terms:String)=terms.any{b -> words.any{a -> near(a,b)}}
+        val time=has("وقت","ٹائم","وقتہ","time","waqt","بجے","baje","بج","بجےہیں","bajay") || s.contains("کیاوقت")
+        val power=keyword("بیٹری","بیٹریاں","battery","battary","بیٹریکی","چارج") || s.contains("بیٹری")
+        if(time && power) return null
+        val asking=has("کتنا","کتنی","کتنے","کیا","بتاؤ","بتائیں","بتاو","بتا","بتاوں","بتائے","باقی","کتنیہے","how","what","what's","tell","check","remaining","left","kitni","kitna","kitne","batao","btao","kya","percentage","level","ابھی") ||
+            s.contains("کتنی") || s.contains("کتنے") || s.contains("کیاوقت")
+        if(asking && power) return Command.Battery
+        if(asking && time) return Command.Time
+        if(words.size<=5 && (has("کیسے","کیسی","kaise","kaisay") && has("آپ","اپ","تم","aap","tum") ||
+            has("السلام","اسلام","سلام") && has("علیکم","علیقم","علیکمُ") ||
+            has("آپ","اپ","تم") && has("حال","خیریت"))) return Command.Greeting
+        return null
+    }
     fun command(raw:String):Command {
         if(raw.length !in 1..500 || raw.contains("[unk]",true) || raw.any{it=='\n'||it=='\r'}) return Command.Unknown
         var s=normalize(raw)
@@ -141,6 +176,7 @@ object Bilingual {
             "read my screen","read screen","show screen","سکرین پڑھو","سکرین پڑھ دو","اسکرین پڑھو","میری سکرین پڑھو","screen parho" -> return Command.Studio(2)
             "code studio","open code studio","کوڈ سٹوڈیو" -> return Command.Studio(0)
         }
+        information(s)?.let { return it }
         if(s.contains("timer") || s.contains("ٹائمر")) timeUnits.matchEntire(s)?.let {
             val n=it.groupValues[1]
             val count=n.toIntOrNull() ?: digits[n]?.toIntOrNull() ?: mapOf("ten" to 10,"دس" to 10,"das" to 10,"fifteen" to 15,"پندرہ" to 15,"thirty" to 30,"تیس" to 30)[n]
@@ -150,6 +186,7 @@ object Bilingual {
             }
         }
         if(s.contains(" and ") || s.contains(" اور ") || s.contains(" پھر ") || s.contains(" then ")) return Command.Unknown
+        if (Regex("^"+whatsapp+" (?:کھول|کھولو|کھولیں|چلاؤ|کھول دو|اوپن کرو)$").matches(s)) return Command.App("whatsapp")
         if(s in setOf("open whatsapp","open whats app","واٹس ایپ کھولو","واٹس اپ کھولو","واٹس ایپ کھول دو","واٹس اپ کھول دو")) return Command.App("whatsapp")
         contact(s)?.let{return it}
         (openings.matchEntire(s) ?: endings.matchEntire(s))?.let {return launch(it.groupValues[1])}
