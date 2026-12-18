@@ -106,6 +106,7 @@ import com.atlas.sovereign.core.*
         val tool = Assistant.launch!!
         Button(onClick = { Assistant.open(c,tool) },modifier = Modifier.fillMaxWidth()) { Text("Open " + tool.title) }
     }
+    LiveControls()
     VoiceControls()
     Assistant.voiceProblem?.let { Text(it, color=Amber, fontSize=13.sp) }
     SettingSwitch("Voice standby", "Keeps the microphone on with a visible Stop control. Unlock to give commands.",
@@ -114,7 +115,6 @@ import com.atlas.sovereign.core.*
         Button(onClick={ go(7) },modifier=Modifier.weight(1f).testTag("studio"),contentPadding=PaddingValues(10.dp)){Text("Code studio")}
         Button(onClick={ go(9) },modifier=Modifier.weight(1f).testTag("screen-reader"),contentPadding=PaddingValues(10.dp)){Text("Read screen")}
     }
-    OutlinedButton(onClick={PhoneActions.launch(c,Command.App("photo editor"))},modifier=Modifier.fillMaxWidth().testTag("photo-editor")){Text("Edit or share a photo")}
     AgentPanel()
     Text("Quick actions",fontWeight=FontWeight.SemiBold,fontSize=18.sp)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {

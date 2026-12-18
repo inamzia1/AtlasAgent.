@@ -102,8 +102,6 @@ object Brain {
         if(s.startsWith("recall ") || s.startsWith("what do you remember about ")) return AgentStep.Recall(s.substringAfter("about ",s.removePrefix("recall ")))
         if(s in setOf("call","make a call","dial","call someone","کال کرو","call lagao","call karo")) return AgentStep.Question(Slot.CALL)
         if(s in setOf("open a chat","whatsapp chat","open whatsapp chat","chat kholo","چیٹ کھولو")) return AgentStep.Question(Slot.CONTACT)
-        if(s in setOf("edit a photo","edit photo","edit an image","edit image","open photo editor","share photo","photo edit karo","تصویر ایڈٹ کرو")) return AgentStep.Tool(Command.App("photo editor"))
-        if(s in setOf("make a story","make an instagram story","create a story","edit story","story banao","سٹوری بناؤ")) return AgentStep.Tool(Command.App("story editor"))
         if(s.startsWith("open ") || s.startsWith("launch ")) return route(Bilingual.command(s),raw)
         if(alarmWords.containsMatchIn(s) && !Regex("""^(what|why|how|who|where|explain|when|change|delete|cancel|stop) """).containsMatchIn(s)) return alarm(s)
         if(weather.containsMatchIn(s) && !s.startsWith("how does ")) {

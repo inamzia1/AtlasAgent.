@@ -57,7 +57,7 @@ jobs:
           cp /tmp/ur-*.pcm ../
       - name: Compile native inference and Android app
         working-directory: jarvis-android
-        run: gradle --daemon --max-workers=3 :app:assembleDebug :app:assembleDebugAndroidTest
+        run: gradle --daemon --max-workers=3 :app:assembleDebug :app:assembleDebugAndroidTest :fixture:assembleDebug
       - name: Verify signature, bundled project and permissions
         run: |
           APK=jarvis-android/app/build/outputs/apk/debug/app-debug.apk
@@ -81,6 +81,7 @@ jobs:
           unzip -l "$APK" | grep 'assets/starter.gguf'
           unzip -p "$APK" assets/starter.gguf | sha256sum | grep '5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83'
           cp "$APK" JARVIS-1.0.0.apk
+          cp jarvis-android/fixture/build/outputs/apk/debug/fixture-debug.apk screen-test.apk
           cp jarvis-android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk JARVIS-tests.apk
           sha256sum JARVIS-1.0.0.apk | tee JARVIS-1.0.0.apk.sha256
       - uses: actions/upload-artifact@v4
@@ -102,6 +103,7 @@ jobs:
           name: JARVIS-test-package
           path: |
             JARVIS-tests.apk
+            screen-test.apk
             ur-*.pcm
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -156,6 +158,7 @@ jobs:
           script: |
             adb install apk/JARVIS-1.0.0.apk
             adb install tests/JARVIS-tests.apk
+            adb install tests/screen-test.apk
             adb shell pm grant com.atlas.sovereign.jarvis android.permission.RECORD_AUDIO
             adb shell pm grant com.atlas.sovereign.jarvis android.permission.POST_NOTIFICATIONS
             adb shell appops set com.atlas.sovereign.jarvis SCHEDULE_EXACT_ALARM allow
@@ -180,7 +183,13 @@ jobs:
             adb shell am instrument -w -r -e class com.atlas.sovereign.InferenceTest -e modelPath /data/user/0/com.atlas.sovereign.jarvis/files/phase5-test.gguf com.atlas.sovereign.jarvis.test/androidx.test.runner.AndroidJUnitRunner | tee inference-tests.txt
             adb logcat -d -s System.out | grep -E 'ATLAS REAL INFERENCE|ATLAS CONTEXT INFERENCE|ATLAS PLAN|ATLAS REVIEW|ATLAS COMPARISON|ATLAS CODE' | tee generated-results.txt
             adb shell run-as com.atlas.sovereign.jarvis rm files/phase5-test.gguf
-            grep -Eq 'OK \(37 tests\)' android-tests.txt
+            test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+            adb shell am instrument -w -r -e class com.atlas.sovereign.CrossAppTest com.atlas.sovereign.jarvis.test/androidx.test.runner.AndroidJUnitRunner > live-tests.txt & runner=$!; sleep 6; adb shell settings put secure enabled_accessibility_services com.atlas.sovereign.jarvis/com.atlas.sovereign.LiveScreen; adb shell settings put secure accessibility_enabled 1; wait "$runner"; cat live-tests.txt
+            adb logcat -d -s System.out | grep 'JARVIS LIVE' | tee live-output.txt
+            adb shell settings delete secure enabled_accessibility_services
+            adb shell settings put secure accessibility_enabled 0
+            grep -Eq 'OK \(1 test\)' live-tests.txt
+            grep -Eq 'OK \(36 tests\)' android-tests.txt
             grep -Eq 'OK \(2 tests\)' inference-tests.txt
             grep -q 'ATLAS CODE' generated-results.txt
             grep -q 'ATLAS VOICE FIXTURE' voice.txt
@@ -191,6 +200,8 @@ jobs:
           name: JARVIS-inference-evidence
           path: |
             android-tests.txt
+            live-tests.txt
+            live-output.txt
             voice.txt
             inference-tests.txt
             generated-results.txt

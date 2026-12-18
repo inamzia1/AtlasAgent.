@@ -24,10 +24,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <provider android:name=".PictureProvider" android:authorities="${applicationId}.pictures" android:grantUriPermissions="true" android:exported="false">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photos"/>
-        </provider>
-        <activity android:name=".PhotoActivity" android:exported="false"/>
+        <service android:name=".LiveScreen" android:label="JARVIS • Live screen" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/live_screen"/>
+        </service>
         <activity android:name=".StudioActivity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" android:launchMode="singleTop"/>
         <activity android:name=".TextActionActivity" android:exported="true" android:label="Edit with JARVIS" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>

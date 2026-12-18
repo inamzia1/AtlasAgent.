@@ -113,7 +113,6 @@ internal object PhoneActions {
     private fun app(c:Context,name:String):Intent? {
         val pm=c.packageManager
         return when(name) {
-            "photo editor","story editor" -> Intent(c,PhotoActivity::class.java).putExtra("story",name=="story editor")
             "phone","dialer","فون","ڈائلر" -> Intent(Intent.ACTION_DIAL)
             "contacts","رابطے","کانٹیکٹس" -> Intent(Intent.ACTION_VIEW,ContactsContract.Contacts.CONTENT_URI)
             "bluetooth","bluetooth settings","بلیو ٹوتھ","بلوٹوتھ" -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)

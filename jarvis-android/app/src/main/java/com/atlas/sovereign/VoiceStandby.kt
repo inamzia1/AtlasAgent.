@@ -113,6 +113,7 @@ class VoiceStandby : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP || intent == null) {
             Assistant.clearPrivate()
+            LiveScreen.instance?.end()
             stopSelf()
             return START_NOT_STICKY
         }

@@ -214,6 +214,7 @@ internal object Assistant {
     fun microphone(c: Context, text: String) {
         if(!c.unlocked()) return
         commandUrdu=Bilingual.usesUrdu(text)
+        if (LiveScreen.handle(c,text)) return
         rememberHeard(text)
         PhoneActions.clear()
         pending=null
