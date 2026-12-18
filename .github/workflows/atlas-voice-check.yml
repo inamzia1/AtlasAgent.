@@ -1,0 +1,41 @@
+name: Atlas Urdu speech evaluation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/atlas-voice-check.yml'
+      - 'atlas-sovereign-phase5/scripts/fetch-speech.sh'
+permissions:
+  contents: read
+jobs:
+  urdu-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: atlas-sovereign-phase5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify model and generate synthetic Urdu audio
+        run: |
+          bash scripts/fetch-speech.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng sox
+          espeak-ng --voices=ur
+          mkdir -p /tmp/speech
+          index=0
+          for phrase in 'ابھی کیا وقت ہے' 'کیمرہ کھولو' 'میری بیٹری کتنی ہے' 'واٹس ایپ کھولو' 'علی کو کال کرو' 'السلام علیکم' 'آپ کیسے ہیں' 'مجھے وقت بتاؤ'; do
+            echo "$index=$phrase"
+            espeak-ng -v ur -s 136 -w /tmp/input.wav "$phrase"
+            sox /tmp/input.wav -r 16000 -c 1 -b 16 /tmp/speech/$index.wav pad 0.3 0.8
+            index=$((index+1))
+          done
+      - name: Compare local command recognition on synthetic speech
+        run: |
+          cmake -S third_party/whisper.cpp -B /tmp/whisper -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=OFF
+          cmake --build /tmp/whisper --target whisper-cli -j 3
+          for context in 0 480; do
+            echo "Audio context $context"
+            /tmp/whisper/bin/whisper-cli -m app/src/main/assets/whisper-base-q5.bin -t 3 -l ur -bs 1 -bo 1 -tpi 0 -nt -ac "$context" -f /tmp/speech/*.wav
+            /tmp/whisper/bin/whisper-cli -m app/src/main/assets/whisper-base-q5.bin -t 3 -l ur -bs 1 -bo 1 -tpi 0 -nt -ac "$context" --prompt "وقت، بیٹری، کیمرہ، واٹس ایپ، کال، پیغام، سیٹنگز، آواز، فون، کھولو، بتاؤ۔" -f /tmp/speech/*.wav
+          done
