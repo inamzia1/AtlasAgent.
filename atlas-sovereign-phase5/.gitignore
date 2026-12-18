@@ -1,0 +1,12 @@
+.gradle/
+**/build/
+local.properties
+*.gguf
+*.apk
+
+third_party/
+
+app/src/main/assets/atlas-voice.zip
+app/src/main/assets/licenses/
+app/src/main/assets/whisper-base-q5.bin
+app/src/main/assets/spoken/
