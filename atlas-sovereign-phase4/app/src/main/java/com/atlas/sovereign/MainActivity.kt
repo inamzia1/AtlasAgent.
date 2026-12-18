@@ -601,7 +601,7 @@ class MainActivity : ComponentActivity() {
         Block("Runtime boundaries"){
             ValueLine("Backend","Not required")
             ValueLine("AI API keys","None")
-            ValueLine("Web study",if(Study.enabled(this))"Scheduled" else "Off")
+            ValueLine("Web study",if(Study.enabled(this@MainActivity))"Scheduled" else "Off")
             ValueLine("Storage","App-private")
         }
         OutlinedButton(onClick={updateConfig(RuntimeConfig(minOf(4,report.threads),1024))},modifier=Modifier.fillMaxWidth()){Text("Reset preferences")}

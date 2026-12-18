@@ -115,17 +115,21 @@ class PhaseFourTest {
 class StudioScreenTest {
     @get:Rule val ui=createAndroidComposeRule<StudioActivity>()
     @Test fun editActivateAndUndoByButton(){
+        val previous=Project(ui.activity).use { it.liveReply("study time") }
         ui.onNodeWithTag("add-phrase").performSemanticsAction(SemanticsActions.OnClick)
         ui.onNodeWithText("Try the example").performSemanticsAction(SemanticsActions.OnClick)
+        val expected=if (previous=="Open your notes.") "Review your notes." else "Open your notes."
+        if (expected!="Open your notes.")
+            ui.onNodeWithTag("change-request").performTextReplacement("When I say study time, say "+expected)
         ui.onNodeWithTag("propose").performSemanticsAction(SemanticsActions.OnClick)
         ui.onNodeWithTag("save-source").performClick()
         ui.onNodeWithText("Saved. Your voice replies are active.").assertExists()
         Project(ui.activity).use { p ->
-            assertEquals("Open your notes.",p.liveReply("study time"))
+            assertEquals(expected,p.liveReply("study time"))
             ui.onNodeWithText("Undo save").performSemanticsAction(SemanticsActions.OnClick)
             ui.onNodeWithTag("undo-source").performClick()
             ui.onNodeWithText("Last save undone.").assertExists()
-            assertNull(p.liveReply("study time"))
+            assertEquals(previous,p.liveReply("study time"))
         }
     }
     @Test fun imageTextRequiresExplicitTransfer(){

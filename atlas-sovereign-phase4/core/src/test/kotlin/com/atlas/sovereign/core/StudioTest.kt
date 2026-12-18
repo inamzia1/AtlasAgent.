@@ -4,13 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StudioTest {
-    private val original=CodeTools.render(CustomReplies.entries)
+    private val original=CodeTools.render(mapOf("voice test" to "Voice test."))
     private val fence="\u0060\u0060\u0060"
     @Test fun actualReplySourceRoundTrips() {
-        assertEquals(CustomReplies.entries,CodeTools.readPairs(original))
+        assertEquals(CustomReplies.entries,CodeTools.readPairs(CodeTools.render(CustomReplies.entries)))
         val revised=CodeTools.addReply(original,"When I say Study Time, say Open your notes.")
         assertEquals("Open your notes.",CodeTools.reply(CodeTools.readPairs(revised),"Hey Atlas   study time"))
-        assertNull(CodeTools.reply(CustomReplies.entries,"study time"))
+        assertNull(CodeTools.reply(CodeTools.readPairs(original),"study time"))
         assertEquals("Open your notes.",CodeTools.readPairs(revised)["study time"])
         assertEquals("Revised",CodeTools.readPairs(CodeTools.addReply(revised,"When I ask study time reply Revised"))["study time"])
     }
