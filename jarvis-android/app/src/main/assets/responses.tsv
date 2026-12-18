@@ -1,0 +1,67 @@
+ready	I'm listening.	جی، میں سن رہا ہوں۔
+wake	Yes, Sir?	جی سر، فرمائیے۔
+hello	Good to hear from you, Sir. How can I help?	السلام علیکم سر۔ میں آپ کی کیا مدد کر سکتا ہوں؟
+urdu	I'll speak Urdu.	اب میں اردو میں بات کروں گا۔
+english	I'll speak English.	اب میں انگریزی میں بات کروں گا۔
+unlock	Unlock your phone first.	پہلے اپنا فون ان لاک کریں۔
+unlockFor	Unlock your phone to give a command.	حکم دینے کے لیے فون ان لاک کریں۔
+command	Listening for a command	جی سر، فرمائیے۔
+retry	I missed that. Try again.	میں سمجھ نہیں سکا۔ دوبارہ کوشش کریں۔
+noSpeech	No command heard. Try again.	مجھے آواز نہیں آئی۔ دوبارہ کوشش کریں۔
+missing	I missed that. Try read messages, open camera, or battery level.	میں سمجھ نہیں سکا۔ آپ کہہ سکتے ہیں، کیمرہ کھولو، یا میری بیٹری کتنی ہے؟
+help	Try read my messages, battery level, next step, or open calculator.	آپ کہہ سکتے ہیں، میرے پیغامات پڑھو، وقت بتاؤ، یا کیمرہ کھولو۔
+empty	No readable notifications from your selected apps.	آپ کی منتخب ایپس میں پڑھنے کے لیے کوئی اطلاع نہیں ہے۔
+wrong	There isn't a notification at that number.	اس نمبر پر کوئی اطلاع نہیں ہے۔
+select	First select one message. Say read latest message.	پہلے ایک پیغام منتخب کریں۔ کہیں، آخری پیغام پڑھو۔
+reply	Review the recipient and reply in JARVIS.	جارویس میں نام اور جواب چیک کریں۔
+confirm	Confirm dismissal in JARVIS.	اطلاع ہٹانے کے لیے جارویس میں تصدیق کریں۔
+direct	This app does not offer a direct reply here.	یہاں سے براہ راست جواب نہیں دیا جا سکتا۔
+noDismiss	This alert can't be dismissed.	یہ اطلاع ہٹائی نہیں جا سکتی۔
+inbox	Enable notification access in the Inbox tab first.	پہلے اِن باکس میں اطلاعات کی اجازت دیں۔
+pick	Choose at least one app in the Inbox tab.	پہلے اِن باکس میں کوئی ایپ منتخب کریں۔
+noMedia	Media controls are unavailable.	میڈیا کا کنٹرول دستیاب نہیں ہے۔
+noBattery	Battery information unavailable.	بیٹری کی معلومات دستیاب نہیں ہیں۔
+plan	No unfinished steps in your plans.	آپ کے منصوبوں میں کوئی کام باقی نہیں ہے۔
+cancel	Cancelled.	منسوخ کر دیا۔
+off	Standby off.	مائیک بند کر دیا۔
+model	Import an offline chat model in Setup first.	پہلے سیٹ اپ میں آف لائن ماڈل شامل کریں۔
+busy	Finish the current draft or task first.	پہلے موجودہ کام مکمل کریں۔
+ask	Open JARVIS to ask the local language model.	سوال پوچھنے کے لیے پہلے جارویس کھولیں۔
+studio	Open JARVIS first to use the studio.	سٹوڈیو کے لیے جارویس کھولیں۔
+dial	Review the number, then tap Call in the dialer.	نمبر دیکھیں۔ پھر فون میں کال کا بٹن دبائیں۔
+chat	Check the name and number before opening the chat.	چیٹ کھولنے سے پہلے نام اور نمبر چیک کریں۔
+person	I couldn't match that name. Add the name and number in People.	مجھے یہ نام نہیں ملا۔ نام اور نمبر شامل کریں۔
+number	Use a number with its country code for WhatsApp.	واٹس ایپ کے لیے ملک کے کوڈ کے ساتھ نمبر درج کریں۔
+app	Opening the app.	ایپ کھول رہا ہوں۔
+background	Tap the JARVIS notification to continue.	آگے بڑھنے کے لیے جارویس کی اطلاع پر ٹیپ کریں۔
+unavailable	I couldn't open that app on this phone.	میں اس فون پر یہ ایپ نہیں کھول سکا۔
+timer	Opening the timer.	ٹائمر کھول رہا ہوں۔
+louder	Volume up.	آواز بڑھا دی۔
+softer	Volume down.	آواز کم کر دی۔
+media	Media request sent.	میڈیا کی درخواست کر دی۔
+time	The time is	اس وقت
+hours	hours and	بج کر
+minutes	minutes.	منٹ ہیں۔
+battery	Battery is at	بیٹری
+percent	percent.	فیصد ہے۔
+review	Please review this in JARVIS.	براہ کرم جارویس میں دیکھیں۔
+expired	That request expired. Please try again.	درخواست کا وقت ختم ہو گیا۔ دوبارہ کوشش کریں۔
+message	New message.	نیا پیغام آیا ہے۔
+voiceReady	Voice is ready.	آواز تیار ہے۔
+city	Which city should I check?	کس شہر کا موسم بتاؤں؟
+who	Who should I call?	کس کو کال کروں؟
+whom	Whose WhatsApp chat should I open?	کس کی واٹس ایپ چیٹ کھولوں؟
+when	What time should I wake you?	کس وقت جگاؤں؟
+period	Do you mean AM or PM?	صبح یا شام؟
+homework	What is the assignment topic? Tell me the question and I’ll help you outline it.	اسائنمنٹ کا موضوع کیا ہے؟ سوال بتائیں، میں خاکہ بنانے میں مدد کروں گا۔
+clarify	Please give me one clear request at a time. Nothing was changed.	ایک وقت میں ایک واضح ہدایت دیں۔ کوئی تبدیلی نہیں کی گئی۔
+service	At your service, Sir.	جی سر، حکم کریں۔
+python	In Python, print shows a result. For example, print(2 + 2) shows 4. What will print(2 + 3) show?	پائتھن میں پرنٹ نتیجہ دکھاتا ہے۔ دو جمع دو کا جواب چار ہے۔ دو جمع تین کا کیا جواب ہو گا؟
+correct	Exactly, Sir. Now try print(2 * 3). The star means multiply.	بالکل درست سر۔ اب دو ضرب تین آزمائیں۔ ستارے کا مطلب ضرب ہے۔
+fix	It prints 5. Python adds the numbers before printing.	جواب پانچ ہے۔ پائتھن پرنٹ کرنے سے پہلے نمبروں کو جمع کرتا ہے۔
+saved	I’ll remember that on this phone.	میں اسے اس فون پر یاد رکھوں گا۔
+shortcut	Shortcut saved. You can change it by teaching the same phrase again.	شارٹ کٹ محفوظ ہو گیا۔ آپ یہی جملہ دوبارہ سکھا کر بدل سکتے ہیں۔
+alarm	Review the date and time, then tap Set alarm.	تاریخ اور وقت دیکھ کر الارم لگانے کا بٹن دبائیں۔
+setalarm	Alarm set.	الارم لگا دیا گیا۔
+past	That time has passed or is unavailable. Try another time.	یہ وقت گزر گیا یا دستیاب نہیں۔ دوسرا وقت بتائیں۔
+identity	I'm JARVIS, Sir. I can help with your phone, plans and code. The flying suit is still in development.	میں جاروس ہوں سر۔ میں فون، منصوبوں اور کوڈ میں مدد کر سکتا ہوں۔ اڑنے والے سوٹ پر ابھی کام جاری ہے۔
