@@ -1,0 +1,41 @@
+name: JARVIS offline wake and model check
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/jarvis-voice-check.yml']
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test wake phrase and distractor audio
+        run: |
+          bash atlas-sovereign-phase5/scripts/fetch-voice.sh
+          unzip -q atlas-sovereign-phase5/app/src/main/assets/atlas-voice.zip -d /tmp
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng sox
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q vosk==0.3.45
+          /tmp/venv/bin/python - <<'PY'
+          import subprocess,json,vosk
+          model=vosk.Model('/tmp/vosk-model-small-en-us-0.15')
+          print("Word index",model.vosk_model_find_word('jarvis'))
+          for s in ['Hey Jarvis','Hi Travis','Hey James','Atlas','Hello world','How are you','Jarvis']:
+              subprocess.run(['espeak-ng','-v','en-us','-s','135','-w','/tmp/input.wav',s],check=True)
+              b=subprocess.check_output(['sox','/tmp/input.wav','-r','16000','-c','1','-b','16','-e','signed-integer','-t','raw','-','pad','0.35','1'])
+              rec=vosk.KaldiRecognizer(model,16000,'["hey jarvis","[unk]"]')
+              rec.AcceptWaveform(b)
+              print("Voice test",s,"->",json.loads(rec.FinalResult()).get('text'))
+          PY
+      - name: Verify speech files and GGUF model
+        run: |
+          url='https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/northern_english_male/medium/en_GB-northern_english_male-medium.onnx'
+          curl -fLsS --retry 3 "$url.json" -o /tmp/en.json
+          curl -fLsS --retry 3 "$url" -o /tmp/en.onnx
+          sha256sum /tmp/en.json /tmp/en.onnx
+          echo '41199d55776c142c151e018cf77bea80ca5f01b7b834f81cd781df5b751bf2fb  /tmp/en.onnx' | sha256sum -c -
+          curl -sSfL --retry 3 'https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf' -o /tmp/starter.gguf
+          echo '5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83  /tmp/starter.gguf' | sha256sum -c -
