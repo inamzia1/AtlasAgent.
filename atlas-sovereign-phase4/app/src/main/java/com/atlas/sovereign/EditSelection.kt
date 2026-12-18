@@ -90,12 +90,13 @@ class TextActionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        val original=intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
-        if (intent.action!=Intent.ACTION_PROCESS_TEXT || original.isBlank() || original.length>4000 ||
+        val shared=intent.action==Intent.ACTION_SEND && intent.type=="text/plain"
+        val original=intent.getCharSequenceExtra(if(shared) Intent.EXTRA_TEXT else Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
+        if ((!shared && intent.action!=Intent.ACTION_PROCESS_TEXT) || original.isBlank() || original.length>4000 ||
             ScreenReader.safeForDisplay(original).isBlank() || !unlocked()) {
             setResult(RESULT_CANCELED);finish();return
         }
-        val readOnly=intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,true)
+        val readOnly=shared || intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,true)
         setContent {
             MaterialTheme(colorScheme=workshopColors) {
                 Surface(modifier=Modifier.fillMaxSize(),color=Ink) {

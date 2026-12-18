@@ -137,31 +137,31 @@ jobs:
           script: |
             adb install apk/Atlas-Sovereign-0.4.0.apk
             adb install tests/Atlas-Sovereign-Phase4-tests.apk
-            adb shell pm grant com.atlas.sovereign android.permission.RECORD_AUDIO
-            adb shell pm grant com.atlas.sovereign android.permission.POST_NOTIFICATIONS
-            adb shell run-as com.atlas.sovereign mkdir -p files
-            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/wake.pcm'" < /tmp/wake.pcm
-            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/command.pcm'" < /tmp/command.pcm
-            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/read.pcm'" < /tmp/read.pcm
-            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/reply.pcm'" < /tmp/reply.pcm
-            adb shell am start -W -n com.atlas.sovereign/.MainActivity
+            adb shell pm grant com.atlas.sovereign.studio android.permission.RECORD_AUDIO
+            adb shell pm grant com.atlas.sovereign.studio android.permission.POST_NOTIFICATIONS
+            adb shell run-as com.atlas.sovereign.studio mkdir -p files
+            adb exec-in "run-as com.atlas.sovereign.studio sh -c 'cat > files/wake.pcm'" < /tmp/wake.pcm
+            adb exec-in "run-as com.atlas.sovereign.studio sh -c 'cat > files/command.pcm'" < /tmp/command.pcm
+            adb exec-in "run-as com.atlas.sovereign.studio sh -c 'cat > files/read.pcm'" < /tmp/read.pcm
+            adb exec-in "run-as com.atlas.sovereign.studio sh -c 'cat > files/reply.pcm'" < /tmp/reply.pcm
+            adb shell am start -W -n com.atlas.sovereign.studio/com.atlas.sovereign.MainActivity
             sleep 5
-            adb shell pidof com.atlas.sovereign
+            adb shell pidof com.atlas.sovereign.studio
             adb shell uiautomator dump /sdcard/atlas-sovereign.xml
             adb pull /sdcard/atlas-sovereign.xml ui.xml
             adb exec-out screencap -p > emulator.png
             grep -q 'ATLAS' ui.xml
             grep -q 'Tap to speak' ui.xml
-            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/functions.md'" < /tmp/functions.md
-            adb shell am instrument -w -r -e class com.atlas.sovereign.FoundationTest,com.atlas.sovereign.PhaseThreeTest,com.atlas.sovereign.ScreenTest,com.atlas.sovereign.PhaseFourTest,com.atlas.sovereign.StudioScreenTest,com.atlas.sovereign.TextSelectionTest com.atlas.sovereign.test/androidx.test.runner.AndroidJUnitRunner | tee android-tests.txt
+            adb exec-in "run-as com.atlas.sovereign.studio sh -c 'cat > files/functions.md'" < /tmp/functions.md
+            adb shell am instrument -w -r -e class com.atlas.sovereign.FoundationTest,com.atlas.sovereign.PhaseThreeTest,com.atlas.sovereign.ScreenTest,com.atlas.sovereign.PhaseFourTest,com.atlas.sovereign.StudioScreenTest,com.atlas.sovereign.TextSelectionTest com.atlas.sovereign.studio.test/androidx.test.runner.AndroidJUnitRunner | tee android-tests.txt
             adb logcat -d -s System.out | grep -E 'ATLAS VOICE FIXTURE|ATLAS SOURCE|ATLAS STUDY|ATLAS OCR' | tee voice.txt
             adb logcat -d -s AndroidRuntime | tail -n 80
-            adb exec-in "run-as com.atlas.sovereign sh -c 'cat > files/phase4-test.gguf'" < /tmp/atlas-qwen.gguf
-            adb shell run-as com.atlas.sovereign sha256sum files/phase4-test.gguf | grep -F '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db'
-            adb shell am instrument -w -r -e class com.atlas.sovereign.InferenceTest -e modelPath /data/user/0/com.atlas.sovereign/files/phase4-test.gguf com.atlas.sovereign.test/androidx.test.runner.AndroidJUnitRunner | tee inference-tests.txt
+            adb exec-in "run-as com.atlas.sovereign.studio sh -c 'cat > files/phase4-test.gguf'" < /tmp/atlas-qwen.gguf
+            adb shell run-as com.atlas.sovereign.studio sha256sum files/phase4-test.gguf | grep -F '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db'
+            adb shell am instrument -w -r -e class com.atlas.sovereign.InferenceTest -e modelPath /data/user/0/com.atlas.sovereign.studio/files/phase4-test.gguf com.atlas.sovereign.studio.test/androidx.test.runner.AndroidJUnitRunner | tee inference-tests.txt
             adb logcat -d -s System.out | grep -E 'ATLAS REAL INFERENCE|ATLAS CONTEXT INFERENCE|ATLAS PLAN|ATLAS REVIEW|ATLAS COMPARISON|ATLAS CODE' | tee generated-results.txt
-            adb shell run-as com.atlas.sovereign rm files/phase4-test.gguf
-            grep -Eq 'OK \(24 tests\)' android-tests.txt
+            adb shell run-as com.atlas.sovereign.studio rm files/phase4-test.gguf
+            grep -Eq 'OK \(25 tests\)' android-tests.txt
             grep -Eq 'OK \(2 tests\)' inference-tests.txt
             grep -q 'ATLAS CODE' generated-results.txt
             grep -q 'ATLAS VOICE FIXTURE' voice.txt

@@ -301,8 +301,8 @@ class StudioActivity : ComponentActivity() {
         Button(onClick={
             runCatching { capture.launch(checkNotNull(getSystemService(MediaProjectionManager::class.java)).createScreenCaptureIntent()) }
                 .onFailure { Reading.status="Sharing unavailable. Choose a screenshot instead." }
-        },enabled=!Reading.capturing,modifier=Modifier.fillMaxWidth().testTag("capture")) { Text("Capture one screen") }
-        OutlinedButton(onClick={picker.launch("image/*")},enabled=!Reading.capturing,modifier=Modifier.fillMaxWidth()) { Text("Choose screenshot") }
+        },enabled=!locked && !Reading.capturing,modifier=Modifier.fillMaxWidth().testTag("capture")) { Text("Capture one screen") }
+        OutlinedButton(onClick={picker.launch("image/*")},enabled=!locked && !Reading.capturing,modifier=Modifier.fillMaxWidth()) { Text("Choose screenshot") }
         if (Reading.status.isNotEmpty()) Text(Reading.status,color=Mint,fontSize=14.sp)
         if (Reading.capturing) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -311,12 +311,32 @@ class StudioActivity : ComponentActivity() {
         if (result.isNotBlank()) {
             key(result) {
                 var corrected by remember { mutableStateOf(result) }
+                var request by remember { mutableStateOf("") }
                 Text("Recognized text",fontWeight=FontWeight.SemiBold)
-                OutlinedTextField(corrected,{corrected=it.take(8000)},minLines=3,maxLines=10,
+                OutlinedTextField(corrected,{corrected=it.take(8000)},enabled=!locked,minLines=3,maxLines=10,
                     modifier=Modifier.fillMaxWidth().testTag("recognized"),label={Text("Check or edit before using")})
                 ActionPair("Read aloud","Copy text",{
                     if (unlocked()) Assistant.say(this@StudioActivity,corrected,"Reading screen")
                 },{if (unlocked()) copy(corrected)},corrected.isNotBlank())
+                ActionPair("Share text…","Restore text",{
+                    if (unlocked() && corrected.isNotBlank()) {
+                        val share=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,corrected)
+                        runCatching { startActivity(Intent.createChooser(share,"Share this text")) }
+                            .onFailure { Reading.status="No compatible app available." }
+                    }
+                },{corrected=result},!locked)
+                OutlinedTextField(request,{request=it.take(300)},enabled=!locked,
+                    label={Text("Instruction for local AI")},placeholder={Text("Turn this into a checklist")},
+                    modifier=Modifier.fillMaxWidth())
+                OutlinedButton(onClick={
+                    if (corrected.length>3000) writer.feedback="Shorten the passage to 3,000 characters for AI."
+                    else writer.generate(Task.EDIT,"Passage:\n"+corrected+"\nRequested edit:\n"+request) {
+                        if (Reading.text==result) corrected=it
+                    }
+                },enabled=!locked && request.isNotBlank() && corrected.isNotBlank(),modifier=Modifier.fillMaxWidth()) {
+                    Text("Rewrite screen text")
+                }
+                if (!writer.busy) StatusLine(writer)
                 Text("Use a short error message as context for a code edit. This copies up to 400 characters to the Code tab. Add your instruction there.",color=Muted,fontSize=14.sp)
                 OutlinedButton(onClick={
                     if(unlocked()) {
@@ -324,11 +344,11 @@ class StudioActivity : ComponentActivity() {
                         page=0
                         message="Screen excerpt added. Describe the change before drafting."
                     }
-                },enabled=corrected.isNotBlank() && instruction.isBlank() && path!=CodeTools.CUSTOM,modifier=Modifier.fillMaxWidth()){
+                },enabled=!locked && corrected.isNotBlank() && instruction.isBlank() && path!=CodeTools.CUSTOM,modifier=Modifier.fillMaxWidth()){
                     Text("Use in code request")
                 }
                 if(instruction.isNotBlank() || path==CodeTools.CUSTOM) Text("Clear the current request and open a regular Kotlin file to add a screen excerpt.",color=Muted,fontSize=13.sp)
-                ActionPair("Stop speech","Clear reading",{Assistant.stopSpeaking()},{Assistant.stopSpeaking(); Reading.clear()})
+                ActionPair("Stop speech","Clear reading",{Assistant.stopSpeaking()},{if(writer.busy) writer.cancel();Assistant.stopSpeaking(); Reading.clear()})
             }
         }
         HorizontalDivider(color=Panel2)

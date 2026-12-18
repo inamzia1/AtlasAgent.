@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
-    <application android:allowBackup="false" android:label="Atlas Sovereign" android:icon="@drawable/sovereign_icon" android:theme="@style/Theme.AtlasSovereign" android:usesCleartextTraffic="false">
+    <application android:allowBackup="false" android:label="Atlas Studio" android:icon="@drawable/sovereign_icon" android:theme="@style/Theme.AtlasSovereign" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -18,6 +18,11 @@
         <activity android:name=".StudioActivity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" android:launchMode="singleTop"/>
         <activity android:name=".TextActionActivity" android:exported="true" android:label="Edit with Atlas" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+            <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
@@ -26,7 +31,7 @@
         <service android:name=".StudyService" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <service android:name=".ScreenShotService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
         <service android:name=".VoiceStandby" android:exported="false" android:foregroundServiceType="microphone"/>
-        <service android:name=".AssistantListener" android:label="Atlas • selected notifications" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <service android:name=".AssistantListener" android:label="Atlas Studio • selected notifications" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
     </application>

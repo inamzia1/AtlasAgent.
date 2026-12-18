@@ -1,5 +1,7 @@
 # Atlas Sovereign 0.4.0 · Voice assistant and source editor for Android
 
+The launcher name is **Atlas Studio**. This version uses a separate application ID so older Atlas builds and their data can stay installed. Import your model again and grant only the permissions you need. Turn off standby in the older app before using the microphone in this one.
+
 Atlas starts on Home. Tap the microphone to give one English command or turn on **Voice standby** while the app is open and the phone is unlocked. Grant microphone and notification permissions. Wait for the wake prompt, say **Atlas**, pause for “Yes?” or a tone, then say your command. When standby is on you can use other apps. Stop it from the ongoing notification or by saying “Atlas”, pausing and saying “stop listening”. This is an opt-in microphone foreground service, with no automatic start at boot or after being killed. Android can interrupt it. Continuous local speech recognition uses battery. Standby does not identify who is speaking. Unlock the screen for commands. Spoken replies require an installed offline English Android TTS voice.
 
 ## Edit Atlas on your phone
@@ -15,9 +17,9 @@ Under **Code studio → Learn**, enter useful examples and corrections. Mark fai
 
 ## Read a screen and edit selected text
 
-Tap **Read screen → Capture one screen**, approve sharing and select the app or switch to it within 4.5 seconds. Return to Atlas. You can also pick a screenshot. Atlas uses bundled Latin-script OCR. Results may be inaccurate. Protected windows, including Studio, may be blank. A filter suppresses some sensitive text but cannot identify every private detail. Avoid sharing sensitive screens. The reading clears after two minutes, screen-off or closing Studio. Manually copied text, edits and excerpts sent to Code can outlast it. To work from an error, check the text, tap **Use in code request**, add the change you want and review the draft.
+Tap **Read screen → Capture one screen**, approve sharing and select the app or switch to it within 4.5 seconds. Return to Atlas. You can also pick a screenshot. Atlas uses bundled Latin-script OCR. Results may be inaccurate. Protected windows, including Studio, may be blank. A filter suppresses some sensitive text but cannot identify every private detail. Avoid sharing sensitive screens. The reading clears after two minutes, screen-off or closing Studio. Manually copied text, edits and excerpts sent to Code can outlast it. You can rewrite the reading with the local model, restore the original text, copy it or tap **Share text** to choose a destination yourself. To work from an error, check the text, tap **Use in code request**, add the change you want and review the draft.
 
-In another compatible app, select text and open **Edit with Atlas** from Android’s text menu. Edit by hand, choose a transformation or ask the imported local model. **Replace selection** returns the text to the calling editor. Some apps expose only read-only text or omit this action. Atlas has no general tapping or continuous screen monitoring facility.
+In another compatible app, select text and open **Edit with Atlas** from Android’s text menu. Edit by hand, choose a transformation or ask the imported local model. **Replace selection** returns the text to the calling editor. Some apps expose only read-only text or omit this action. You can also share plain text to **Edit with Atlas** and copy the result. Atlas has no general tapping or continuous screen monitoring facility.
 
 ## Commands
 

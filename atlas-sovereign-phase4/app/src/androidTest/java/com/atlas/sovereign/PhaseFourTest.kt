@@ -61,7 +61,9 @@ class PhaseFourTest {
     @Test fun studiesLiveReferenceFixtureAndRetainsFeedback()=isolated { p ->
         p.teach("Use Long to prevent overflow",true)
         p.teach("Use Long to prevent overflow",true)
-        val data=File(c.filesDir,"functions.md").readText()
+        val live=runCatching { Study.download("functions") }
+        println("ATLAS STUDY: Android HTTPS "+(if(live.isSuccess) "fetched functions.md" else "unavailable, using downloaded fixture"))
+        val data=live.getOrElse { File(c.filesDir,"functions.md").readText() }
         val notes=StudyTopics.entries("functions",data)
         assertTrue(notes.size>=3)
         p.replaceWeb("functions",notes)
@@ -147,6 +149,19 @@ class StudioScreenTest {
 @RunWith(AndroidJUnit4::class)
 class TextSelectionTest {
     @get:Rule val ui=createEmptyComposeRule()
+    @Test fun sharedTextCanOnlyBeCopiedOrCancelled(){
+        val ctx=ApplicationProvider.getApplicationContext<Context>()
+        val intent=Intent(ctx,TextActionActivity::class.java).setAction(Intent.ACTION_SEND)
+            .setType("text/plain").putExtra(Intent.EXTRA_TEXT,"A short passage")
+            .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,false)
+        ActivityScenario.launchActivityForResult<TextActionActivity>(intent).use { scenario ->
+            ui.onNodeWithTag("edit-selection").assertTextContains("A short passage",substring=true)
+            ui.onNodeWithText("Copy and close").assertExists()
+            ui.onNodeWithText("Replace selection").assertDoesNotExist()
+            ui.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick)
+            assertEquals(Activity.RESULT_CANCELED,scenario.result.resultCode)
+        }
+    }
     @Test fun returnsOnlyTheConfirmedReplacement(){
         val ctx=ApplicationProvider.getApplicationContext<Context>()
         val intent=Intent(ctx,TextActionActivity::class.java).setAction(Intent.ACTION_PROCESS_TEXT)
