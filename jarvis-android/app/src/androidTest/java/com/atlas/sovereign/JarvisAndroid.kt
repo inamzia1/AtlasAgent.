@@ -66,7 +66,7 @@ class JarvisAndroid {
         assertTrue(runCatching{Online.endpoint("http://home.example")}.isFailure)
         assertTrue(runCatching{Online.endpoint("https://me@home.example")}.isFailure)
         assertEquals("Hello",Online.answer("""{"message":{"content":"Hello"},"done":false}"""))
-        val live=runCatching{Online.weather(Step.Weather("Lahore",false),false)}
+        val live=runCatching{Online.weather(AgentStep.Weather("Lahore",false),false)}
         println("JARVIS WEATHER "+(live.getOrNull()?:live.exceptionOrNull()?.javaClass?.simpleName))
         live.onSuccess{assertTrue(it.contains("Open-Meteo"))}
     }

@@ -12,7 +12,7 @@ internal object Agent {
     private val network=Executors.newSingleThreadExecutor()
     var log by mutableStateOf<List<String>>(emptyList())
         private set
-    var waiting by mutableStateOf<Step.Question?>(null)
+    var waiting by mutableStateOf<AgentStep.Question?>(null)
         private set
     var resume by mutableStateOf("")
         private set
@@ -36,13 +36,13 @@ internal object Agent {
         resume=""
         if(c.unlocked() && question.isNotEmpty()) Assistant.host.get()?.askByVoice(question)
     }
-    private fun expect(slot:Step.Question) {
+    private fun expect(slot:AgentStep.Question) {
         waiting=slot
         expiry=SystemClock.elapsedRealtime()+90000
         val id=version
         main.postDelayed({if(id==version) waiting=null},90000)
     }
-    private fun ask(c:Context,q:Step.Question) {
+    private fun ask(c:Context,q:AgentStep.Question) {
         if(q.slot!=Slot.RETRY) expect(q)
         val line=when(q.slot){
             Slot.CITY->"Which city should I check?"
@@ -62,7 +62,7 @@ internal object Agent {
         val data=Personal(app)
         val previous=waiting?.takeIf { SystemClock.elapsedRealtime()<expiry }
         val plans=Brain.plan(input,data.p.getString("city","").orEmpty(),data.aliases(),previous)
-        if(plans.singleOrNull()==Step.Progress) {
+        if(plans.singleOrNull()==AgentStep.Progress) {
             Assistant.say(c,when {
                 fetching -> "Checking the forecast."
                 waiting!=null -> "Waiting for your answer."
@@ -82,32 +82,32 @@ internal object Agent {
             for((i,step) in plans.withIndex()) {
                 if(!c.unlocked() || version!=token) break
                 when(step){
-                    is Step.Tool -> {
+                    is AgentStep.Tool -> {
                         data.count(step.command)
                         if(step.command==Command.Greeting && greetings++%2==1) Assistant.say(c,"At your service, Sir.")
                         else Assistant.run(c,step.command)
                     }
-                    is Step.Question -> ask(c,step)
-                    is Step.Explain -> Assistant.say(c,step.line)
-                    Step.Python -> {
-                        expect(Step.Question(Slot.QUIZ))
+                    is AgentStep.Question -> ask(c,step)
+                    is AgentStep.Explain -> Assistant.say(c,step.line)
+                    AgentStep.Python -> {
+                        expect(AgentStep.Question(Slot.QUIZ))
                         Assistant.say(c,"In Python, print shows a result. For example, print(2 + 2) shows 4. What will print(2 + 3) show?")
                     }
-                    Step.Habits -> Assistant.say(c,data.tip())
-                    Step.Progress -> Unit
-                    is Step.Learn -> {
+                    AgentStep.Habits -> Assistant.say(c,data.tip())
+                    AgentStep.Progress -> Unit
+                    is AgentStep.Learn -> {
                         data.p.edit().putString("shortcut:"+step.phrase,step.means).apply()
                         Assistant.say(c,"Shortcut saved. You can change it by teaching the same phrase again.")
                     }
-                    is Step.Remember -> {
+                    is AgentStep.Remember -> {
                         data.fact(step.fact)
                         Assistant.say(c,"I’ll remember that on this phone.")
                     }
-                    is Step.Recall -> {
+                    is AgentStep.Recall -> {
                         val results=if(step.query.isBlank()) data.facts().take(4) else data.relevant(step.query).filter{it.contains(step.query,true)}
                         Assistant.say(c,results.joinToString(". ").ifEmpty{"No matching notes yet."})
                     }
-                    is Step.Weather -> {
+                    is AgentStep.Weather -> {
                         fetching=true
                         Assistant.show(if(ur)"موسم دیکھ رہا ہوں…" else "Checking the forecast…")
                         network.execute {
@@ -125,7 +125,7 @@ internal object Agent {
                             }
                         }
                     }
-                    is Step.Alarm -> {
+                    is AgentStep.Alarm -> {
                         val time=step.next(ZonedDateTime.now())
                         if(time==null) Assistant.say(c,"That time has passed or is unavailable. Try another time.")
                         else {
@@ -134,7 +134,7 @@ internal object Agent {
                             Assistant.say(c,"Review the date and time, then tap Set alarm.")
                         }
                     }
-                    is Step.Chat -> {
+                    is AgentStep.Chat -> {
                         val custom=runCatching {Project(app).use{it.liveReply(input)}}.getOrNull()
                         val host=Assistant.host.get()
                         when{

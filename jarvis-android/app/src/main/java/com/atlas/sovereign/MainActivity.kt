@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
         if(!voice && !review && mode==Mode.AUTO && text.length<=500 && !text.contains('\n')){
             val data=Personal(this)
             val plan=Brain.plan(text,data.p.getString("city","").orEmpty(),data.aliases(),Agent.waiting)
-            if(plan.none{it is Step.Chat}) {
+            if(plan.none{it is AgentStep.Chat}) {
                 draft=""
                 screen=5
                 Assistant.microphone(this,text)

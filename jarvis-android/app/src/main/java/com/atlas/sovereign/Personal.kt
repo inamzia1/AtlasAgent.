@@ -112,7 +112,7 @@ internal object Online {
             result.write(buf,0,n)
         }
     }
-    fun weather(w:Step.Weather,ur:Boolean):String {
+    fun weather(w:AgentStep.Weather,ur:Boolean):String {
         require(Brain.cityName(w.city))
         val city=URLEncoder.encode(w.city,"UTF-8")
         val geo=get("https://geocoding-api.open-meteo.com/v1/search?name="+city+"&count=1&language=en&format=json")
