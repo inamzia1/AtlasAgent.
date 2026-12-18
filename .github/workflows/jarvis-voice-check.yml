@@ -26,9 +26,11 @@ jobs:
           for s in ['Hey Jarvis','Hi Travis','Hey James','Atlas','Hello world','How are you','Jarvis']:
               subprocess.run(['espeak-ng','-v','en-us','-s','135','-w','/tmp/input.wav',s],check=True)
               b=subprocess.check_output(['sox','/tmp/input.wav','-r','16000','-c','1','-b','16','-e','signed-integer','-t','raw','-','pad','0.35','1'])
-              rec=vosk.KaldiRecognizer(model,16000,'["hey jarvis","[unk]"]')
+              rec=vosk.KaldiRecognizer(model,16000,'["hey jarvis","hi travis","hey travis","hey james","hey john","hey service","[unk]"]')
               rec.AcceptWaveform(b)
-              print("Voice test",s,"->",json.loads(rec.FinalResult()).get('text'))
+              v=json.loads(rec.FinalResult()).get('text')
+              print("Voice test",s,"->",v)
+              assert (s=="Hey Jarvis")== (v=="hey jarvis")
           PY
       - name: Verify speech files and GGUF model
         run: |
