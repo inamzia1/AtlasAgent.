@@ -58,6 +58,21 @@ class JarvisAndroid {
             assertTrue(Personal(c,id).facts().isEmpty() && m.restore().isEmpty() && m.aliases().isEmpty())
         } finally {m.p.edit().clear().commit()}
     }
+    @Test fun pictureCopyAndShareIntent() {
+        val photo=android.graphics.Bitmap.createBitmap(320,180,android.graphics.Bitmap.Config.ARGB_8888)
+        photo.eraseColor(android.graphics.Color.RED)
+        val result=Pictures.render(photo,1,true,true,0f)
+        assertEquals(180,result.width)
+        assertEquals(320,result.height)
+        val pixel=result.getPixel(90,160)
+        assertEquals(android.graphics.Color.red(pixel),android.graphics.Color.blue(pixel))
+        assertEquals(android.graphics.Color.RED,photo.getPixel(0,0))
+        val share=Pictures.share(c,result)
+        val url=checkNotNull(share.clipData?.getItemAt(0)?.uri)
+        assertEquals("content",url.scheme)
+        assertEquals(320,Pictures.decode(c,url).height)
+        assertEquals(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,share.flags)
+    }
     @Test fun forecastAndStream() {
         val json=JSONObject("""{"current":{"temperature_2m":22.7,"weather_code":0},"daily":{"temperature_2m_max":[24,25],"temperature_2m_min":[10,11],"weather_code":[0,66]}}""")
         assertTrue(Online.forecast("Lahore",json,false,false).contains("23°C"))

@@ -180,7 +180,7 @@ jobs:
             adb shell am instrument -w -r -e class com.atlas.sovereign.InferenceTest -e modelPath /data/user/0/com.atlas.sovereign.jarvis/files/phase5-test.gguf com.atlas.sovereign.jarvis.test/androidx.test.runner.AndroidJUnitRunner | tee inference-tests.txt
             adb logcat -d -s System.out | grep -E 'ATLAS REAL INFERENCE|ATLAS CONTEXT INFERENCE|ATLAS PLAN|ATLAS REVIEW|ATLAS COMPARISON|ATLAS CODE' | tee generated-results.txt
             adb shell run-as com.atlas.sovereign.jarvis rm files/phase5-test.gguf
-            grep -Eq 'OK \(36 tests\)' android-tests.txt
+            grep -Eq 'OK \(37 tests\)' android-tests.txt
             grep -Eq 'OK \(2 tests\)' inference-tests.txt
             grep -q 'ATLAS CODE' generated-results.txt
             grep -q 'ATLAS VOICE FIXTURE' voice.txt
